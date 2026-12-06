@@ -83,19 +83,31 @@ Règles proposées, pas encore validées par l'équipe (`silver-rules-v1-propose
 - le fuseau `Europe/London` n'est pas appliqué ;
 - les clients inconnus, les quantités négatives et les doublons exacts ne sont pas supprimés.
 
+## Démo Kafka
+
+Pile isolée, sans le port 5432 :
+
+```bash
+source scripts/env.sh
+scripts/09_lambda_demo.sh
+```
+
+Le résultat du 6 décembre 2026 est dans `reports/ops/lambda_scenario_observed.json`.
+
 ## Amal
 
-Commandes : `scripts/`. DAG proposé, non déployé : `data_engineering/ops/airflow/smartcommerce_pipeline.py`. SQL Grafana proposé : `data_engineering/ops/grafana/pipeline_metrics.sql`. Connecteur JDBC proposé : `data_engineering/ops/kafka_connect/jdbc_source.proposed.json`.
+Commandes : `scripts/`. Paramètres du flux testé : `docs/AMAL_STREAM_PARAMETERS.md`. DAG proposé, non déployé : `data_engineering/ops/airflow/smartcommerce_pipeline.py`. SQL Grafana proposé : `data_engineering/ops/grafana/pipeline_metrics.sql`.
 
-Le 5 décembre 2026, le port hôte 5432 était déjà publié par le conteneur Postgres `maintidoc-postgres`, qui n'appartient pas à SmartCommerce. Ne pas l'arrêter. Ne pas publier un Postgres SmartCommerce sur 5432. Le port hôte 5433 est une proposition non validée.
+Le connecteur exécuté est décrit par `data_engineering/ops/kafka_connect/jdbc_source.local.template.json`. Le fichier `jdbc_source.proposed.json` reste une proposition non exécutée.
+
+Le 5 décembre 2026, le port hôte 5432 était déjà publié par le conteneur Postgres `maintidoc-postgres`, qui n'appartient pas à SmartCommerce. Ne pas l'arrêter. La pile de test publie PostgreSQL sur 5433.
 
 Le Compose partagé n'a pas été modifié.
 
 ## Non testé
 
-- Kafka Connect et un broker Kafka.
-- Le rejeu des 1 067 371 lignes dans le chemin streaming. Le checkpoint est testé sur des événements synthétiques.
-- La réconciliation batch + flux sur le classeur complet. Elle est testée sur un jeu synthétique.
+- Le rejeu des 1 067 371 lignes dans Kafka. Le scénario Lambda utilise neuf identifiants de démo.
+- L'exécution AMD64 du connecteur. Les manifestes contiennent `linux/amd64` ; cette machine a exécuté `linux/arm64`.
 - Le déploiement Airflow, Grafana, MLflow et Superset.
 
 ## Données qui restent locales

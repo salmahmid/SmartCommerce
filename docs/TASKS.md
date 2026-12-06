@@ -10,14 +10,14 @@ Statuts : PROPOSED, IN_PROGRESS, IMPLEMENTED, TESTED, VALIDATED, BLOCKED.
 | 4 | Contrat Silver | IMPLEMENTED | `docs/DATA_CONTRACT.md` |
 | 5 | Compatibilité ARM64 | TESTED | PySpark 4.1.0, Delta 4.4.1, GX 1.25.0, Java 17, pandas 3.1.2 conservé |
 | 6 | Ingestion batch vers Bronze | TESTED | 1 067 371 lignes au premier passage, 0 au second |
-| 7 | Simulateur | TESTED | Événements synthétiques. Kafka Connect PROPOSED, non exécuté |
-| 8 | Structured Streaming, checkpoint | TESTED | Source fichier. Source Kafka BLOCKED |
+| 7 | Simulateur et JDBC Source | TESTED | JSON fichier inchangé. JDBC Source exécuté, topic `smartcommerce.transactions.raw` |
+| 8 | Structured Streaming, checkpoint | TESTED | Source fichier et source Kafka. Redémarrage Kafka : 0 ligne relue |
 | 9 | Silver, GX, quarantaine | TESTED | GX succès sur 1 067 371 lignes, quarantaine 0 |
-| 10 | Réconciliation sans double comptage | TESTED | Jeu synthétique. Pas encore de flux sur le classeur complet |
+| 10 | Réconciliation sans double comptage | TESTED | Jeu fichier et scénario Kafka isolé. Le classeur complet n'est pas rejoué en flux |
 | 11 | Interface Gold | TESTED | 1 067 371 lignes, sans KPI. Soumia agrège |
 | 12 | Interfaces Amal | IMPLEMENTED | Scripts, DAG, SQL, métriques. Déploiement non fait |
-| 13 | Tests unitaires et d'intégration | TESTED | `12 passed in 64.24s`, plus le chargement complet |
+| 13 | Tests unitaires et d'intégration | TESTED | Scénario Kafka `1 passed in 131.04s`. Suite suivante : `18 passed, 1 skipped in 101.18s` |
 | 14 | Installation | IMPLEMENTED | `docs/INSTALL.md` |
 
 Validation métier des flags : PROPOSED, en attente de Soumia.
-Déploiement Airflow, Grafana, Kafka : en attente d'Amal, sans Compose partagé modifié.
+Le flux Kafka local est testé. Le déploiement Airflow, Grafana et le Compose partagé restent à Amal. Les paramètres sont dans `docs/AMAL_STREAM_PARAMETERS.md`.

@@ -27,7 +27,8 @@ Source locale : `data/raw/online_retail_II.xlsx`. Le classeur et le zip sont ign
 - Java Temurin 17.0.20+8 dans `/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home`.
 - `/usr/bin/java` échoue tant que `JAVA_HOME` n'est pas défini. `scripts/env.sh` le définit.
 - Pandas 3.1.2, NumPy 2.4.6, openpyxl 3.1.5, Matplotlib 3.11.2. Ces versions ne sont pas rétrogradées.
-- Docker Desktop 29.6.2 répond, architecture aarch64. Quatre conteneurs sans rapport avec SmartCommerce tournent déjà, et le port 5432 est publié. Aucun conteneur n'a été arrêté, relancé ou supprimé. Aucun Compose SmartCommerce n'a été démarré.
+- Docker Desktop 29.6.2 répond, architecture aarch64. Le 5 décembre 2026, des conteneurs sans rapport avec SmartCommerce tournaient déjà, et le port 5432 était publié. Aucun de ces conteneurs n'a été arrêté.
+- Le 6 décembre 2026, une pile isolée a été démarrée pour Kafka Connect. Elle publie 5433, 9092 et 8083. Le Compose partagé n'existe pas dans ce dépôt et n'a pas été modifié. Voir `docs/AMAL_STREAM_PARAMETERS.md`.
 
 ## Documents de coordination
 

@@ -65,16 +65,16 @@ Le simulateur écrit des événements synthétiques dans `data/stream_inbox/samp
 ## 5. Interfaces
 
 - Soumia lit `data/delta/gold/fact_order_line`. Schéma : `docs/DATA_CONTRACT.md`.
-- Amal trouve les commandes dans `scripts/`, le DAG proposé dans `data_engineering/ops/airflow/smartcommerce_pipeline.py`, le connecteur proposé dans `data_engineering/ops/kafka_connect/jdbc_source.proposed.json`, et le SQL Grafana dans `data_engineering/ops/grafana/pipeline_metrics.sql`.
+- Amal trouve les commandes dans `scripts/`, les paramètres du flux testé dans `docs/AMAL_STREAM_PARAMETERS.md`, le DAG proposé dans `data_engineering/ops/airflow/smartcommerce_pipeline.py`, et le SQL Grafana dans `data_engineering/ops/grafana/pipeline_metrics.sql`.
 - Les métriques agrégées sortent dans `reports/ops/pipeline_metrics.json`.
 
-Kafka, Airflow, Grafana et le Compose partagé ne sont pas démarrés par ces commandes.
+Airflow, Grafana et le Compose partagé ne sont pas démarrés par ces commandes. La démo Kafka est `scripts/09_lambda_demo.sh`.
 
 ## 6. Port PostgreSQL 5432, pour Amal
 
 Le 5 décembre 2026, le port hôte 5432 était déjà publié par un conteneur Postgres en cours, `maintidoc-postgres`. Ce conteneur ne fait pas partie de SmartCommerce. Il ne doit pas être arrêté, et aucun service SmartCommerce ne doit publier 5432.
 
-Le port hôte 5433 est une proposition pour un futur Postgres du projet. Il n'est pas validé. Kafka Connect JDBC n'a pas été exécuté.
+Le 6 décembre 2026, la pile de test a publié PostgreSQL sur 5433, Kafka sur 9092 et Kafka Connect sur 8083. Kafka Connect JDBC a été exécuté sur cette pile. Le résultat est dans `docs/AMAL_STREAM_PARAMETERS.md`.
 
 ## 7. Reconstruction Bronze, Silver et Gold
 
@@ -88,4 +88,6 @@ scripts/06_gold.sh
 scripts/07_metrics.sh
 ```
 
-`scripts/03_simulate.sh` puis `scripts/04_bronze_stream.sh` ajoutent le chemin flux synthétique. Ils ne rejouent pas les 1 067 371 lignes du classeur. Un second `scripts/02_bronze_batch.sh` n'ajoute pas les lignes déjà déposées.
+`scripts/03_simulate.sh` puis `scripts/04_bronze_stream.sh` ajoutent le chemin flux fichier. Ils ne rejouent pas les 1 067 371 lignes du classeur. Un second `scripts/02_bronze_batch.sh` n'ajoute pas les lignes déjà déposées.
+
+`scripts/09_lambda_demo.sh` démarre uniquement le projet Docker `smartcommerce-salma-stream`, publie les événements de démo dans Kafka, puis lance le test du scénario Lambda. Il ne lit pas le classeur et n'écrit pas dans les tables historiques.

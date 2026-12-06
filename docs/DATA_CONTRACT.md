@@ -145,6 +145,20 @@ Même colonnes que Silver accepté, listées dans `data_engineering/common/schem
 
 `line_amount` est une colonne PROPOSED. Soumia peut la recalculer.
 
+## Bronze streaming Kafka
+
+Présent seulement sur le chemin `readStream.format("kafka")`. Le Bronze batch et le flux fichier n'ont pas ces colonnes. `unionByName` tolère l'écart.
+
+| Colonne | Sens |
+| --- | --- |
+| `_kafka_topic` | Topic lu. Le scénario exécuté utilise `smartcommerce.transactions.raw`. |
+| `_kafka_partition` | Partition du record. |
+| `_kafka_offset` | Offset du record. Identifie le message, pas la ligne métier. |
+| `_kafka_timestamp` | Horodatage du record Kafka. Recopié dans `_ingestion_timestamp` sur ce chemin. |
+| `_kafka_value` | JSON d'origine, y compris pour une ligne ensuite mise en quarantaine. |
+
+`_source_row_id` reste `SHA-256(fichier|feuille|numéro)`. Il peut se répéter si le même événement est inséré deux fois dans la table source. `_bronze_event_id` vaut `SHA-256(topic|partition|offset)` et ne se répète pas pour un même record.
+
 ## Contrat pour Amal
 
 Métriques agrégées écrites par `scripts/07_metrics.sh` dans `reports/ops/pipeline_metrics.json` :
@@ -156,3 +170,5 @@ Métriques agrégées écrites par `scripts/07_metrics.sh` dans `reports/ops/pip
 - `generated_at`
 
 Pas d'identifiant client dans ce fichier. Le SQL proposé pour Grafana est `data_engineering/ops/grafana/pipeline_metrics.sql`. Le DAG proposé est `data_engineering/ops/airflow/smartcommerce_pipeline.py`.
+
+Les paramètres du flux exécuté sont dans `docs/AMAL_STREAM_PARAMETERS.md`. Le Compose partagé n'est pas dans ce dépôt et n'a pas été modifié.

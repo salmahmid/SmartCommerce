@@ -8,6 +8,7 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+!.env.example
 *.pem
 secrets/
 
@@ -34,6 +35,9 @@ logs/
 gx/
 uncommitted/
 great_expectations/
+
+# JDBC driver downloaded for the local Connect image. Not a project source.
+data_engineering/ops/local/connect/lib/
 
 .idea/
 .vscode/

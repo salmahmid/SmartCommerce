@@ -3,7 +3,11 @@ from pathlib import Path
 from data_engineering.common.runtime import configure_process_env
 
 
-def build_spark(app_name: str, warehouse_dir: Path | None = None):
+def build_spark(
+    app_name: str,
+    warehouse_dir: Path | None = None,
+    extra_packages: list[str] | None = None,
+):
     """Local Spark session with the Delta Lake jar that matches PySpark.
 
     ``delta-spark`` 4.4.1 selects ``delta-spark_<spark minor>_2.13``.
@@ -43,6 +47,8 @@ def build_spark(app_name: str, warehouse_dir: Path | None = None):
         warehouse_dir.mkdir(parents=True, exist_ok=True)
         builder = builder.config("spark.sql.warehouse.dir", str(warehouse_dir))
         builder = builder.config("spark.local.dir", str(warehouse_dir / "local"))
-    session = configure_spark_with_delta_pip(builder).getOrCreate()
+    session = configure_spark_with_delta_pip(
+        builder, extra_packages=extra_packages
+    ).getOrCreate()
     session.sparkContext.setLogLevel("ERROR")
     return session

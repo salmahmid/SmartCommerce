@@ -2,6 +2,7 @@
   "name": "smartcommerce-retail-jdbc-source",
   "_status": "PROPOSED",
   "_validation": "Not executed. Excel is not a JDBC source. This connector expects a table populated by the simulator or by an approved load into PostgreSQL.",
+  "_local_test": "The executed isolated stack uses data_engineering/ops/kafka_connect/jdbc_source.local.template.json and the topic smartcommerce.transactions.raw. This proposal is unchanged for Amal's shared stack.",
   "config": {
     "connector.class": "io.confluent.connect.jdbc.JdbcSourceConnector",
     "tasks.max": "1",

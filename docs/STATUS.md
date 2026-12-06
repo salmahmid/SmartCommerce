@@ -81,10 +81,36 @@ Les 243 007 clients absents et les 19 494 factures en `C` sont donc encore dans 
 
 Le rapport publié est resté identique après recalcul (`1 passed in 25.04s` sur cette commande isolée, puis de nouveau dans les 12 tests).
 
+## Flux Kafka Connect, 6 décembre 2026
+
+`scripts/09_lambda_demo.sh` a construit la pile isolée et `tests/test_lambda_kafka.py` a terminé par `1 passed in 131.04s`. Les comptes attendus étaient écrits dans `data_engineering/ops/lambda_scenario/expected.json` avant cette exécution. Les comptes observés sont dans `reports/ops/lambda_scenario_observed.json`. `mismatches` est vide.
+
+Ensuite, `bash scripts/08_test.sh -q`, sans relancer le scénario Kafka : `18 passed, 1 skipped in 101.18s`. Le test sauté est le scénario live, déjà passé. Les 13 tests du commit `75d7133` et les 5 tests de `tests/test_kafka_bronze.py` font les 18 succès.
+
+| Contrôle | Attendu et observé |
+| --- | --- |
+| Lignes batch du scénario, avant et après le flux | 4 |
+| Lignes Bronze stream après la première vague, puis après redémarrage | 5, puis 5. `numInputRows` du redémarrage : 0 |
+| Lignes Bronze stream après la seconde vague, puis après second redémarrage | 7, puis 7. `numInputRows` : 0 |
+| Offsets Kafka distincts | 7 |
+| Lignes réconciliées, Silver, quarantaine, Gold | 9, 7, 2, 7 |
+| Second calcul Silver et Gold | Gold 7, quarantaine 2 |
+| Rejeu historique | facture `H-100`, quantité 4, vue batch et flux, `bronze_event_count` 2 |
+| Nouvelle ligne de flux rejouée | quantité 8, `bronze_event_count` 2 |
+| Annulation, client inconnu, retour sans `C` | chacun présent une fois dans Gold |
+| Facture absente et prix absent | chacun une fois en quarantaine, et toujours dans Bronze |
+
+Le topic observé est `smartcommerce.transactions.raw`. Le connecteur et sa tâche étaient `RUNNING`. Le plugin JDBC était listé. Great Expectations sur les 7 lignes acceptées : `success true`, `unexpected_count 0`. Sur les 9 lignes réconciliées : `success false`, une facture nulle et un prix nul. Rapport : `reports/ops/lambda_scenario_gx.json`.
+
+Les tables historiques sont restées à 1 067 371 lignes Bronze, Silver et Gold, et 0 en quarantaine, avant et après le scénario.
+
+Images exécutées en `linux/arm64` : `postgres:16-alpine`, `apache/kafka:3.9.1`, `smartcommerce-salma-connect:7.8.0`. Les manifestes de ces images contiennent aussi `linux/amd64`. Cette machine ne l'a pas exécuté.
+
+Les conteneurs étrangers étaient encore là après le test : `maintidoc-postgres` sur 5432, `e2s-security-platform-backend-1`, son Postgres et Valkey, et les conteneurs `permis_axel` qui redémarrent déjà. Aucun n'a été arrêté.
+
 ## Encore ouvert
 
-- Kafka Connect : PROPOSED, non exécuté. Le flux testé est la source fichier Spark, avec checkpoint. Le rejeu synthétique ne redépose pas les fichiers déjà commités.
-- Aucune ligne du classeur n'a été rejouée dans Bronze stream. Le double chemin batch + flux est testé sur un jeu synthétique, pas sur les 1 067 371 lignes.
+- Le classeur complet n'a pas été publié dans Kafka. Le double chemin sur 1 067 371 lignes n'est pas demandé pour cette démo.
 - Les règles métier restent `silver-rules-v1-proposed`. Soumia ne les a pas validées.
-- Airflow, Grafana et le Compose partagé ne sont pas déployés.
-- Pas de publication distante.
+- Airflow, Grafana, MLflow, Superset et le Compose partagé ne sont pas déployés.
+- L'image Connect n'a pas été exécutée en AMD64 sur cette machine.

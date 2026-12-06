@@ -1,0 +1,83 @@
+{
+  "checks": {
+    "bronze_batch_rows": 4,
+    "bronze_batch_rows_after_stream": 4,
+    "bronze_stream_rows_after_first_wave": 5,
+    "bronze_stream_rows_after_restart": 5,
+    "bronze_stream_rows_after_second_restart": 7,
+    "bronze_stream_rows_final": 7,
+    "cancellation_in_gold": 1,
+    "distinct_kafka_offsets": 7,
+    "gold_rows": 7,
+    "gold_rows_after_second_build": 7,
+    "gx_accepted_success": true,
+    "gx_reconciled_success": false,
+    "historical_replay_bronze_event_count": 2,
+    "historical_replay_invoice": "H-100",
+    "historical_replay_quantity": 4,
+    "historical_replay_seen_in_batch": 1,
+    "historical_replay_seen_in_stream": 1,
+    "invalid_invoice_in_quarantine": 1,
+    "invalid_invoice_still_in_bronze": 1,
+    "invalid_price_in_quarantine": 1,
+    "invalid_price_still_in_bronze": 1,
+    "new_stream_row_bronze_event_count": 2,
+    "new_stream_row_quantity": 8,
+    "quarantine_rows": 2,
+    "quarantine_rows_after_second_build": 2,
+    "reconciled_rows": 9,
+    "restart_num_input_rows": 0,
+    "return_without_marker_in_gold": 1,
+    "second_restart_num_input_rows": 0,
+    "silver_rows": 7,
+    "unknown_customer_in_gold": 1
+  },
+  "evidence": {
+    "checkpoint_offsets_present": true,
+    "connector_state": "RUNNING",
+    "executed_image_os_arch": {
+      "apache/kafka:3.9.1": "linux/arm64",
+      "postgres:16-alpine": "linux/arm64",
+      "smartcommerce-salma-connect:7.8.0": "linux/arm64"
+    },
+    "gx_report": "/Users/hmid/Documents/SmartCommerce/reports/ops/lambda_scenario_gx.json",
+    "historical_counts_after": {
+      "/Users/hmid/Documents/SmartCommerce/data/delta/bronze/retail_batch": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/gold/fact_order_line": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/silver/retail_lines": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/silver/retail_quarantine": 0
+    },
+    "historical_counts_before": {
+      "/Users/hmid/Documents/SmartCommerce/data/delta/bronze/retail_batch": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/gold/fact_order_line": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/silver/retail_lines": 1067371,
+      "/Users/hmid/Documents/SmartCommerce/data/delta/silver/retail_quarantine": 0
+    },
+    "historical_tables_unchanged": true,
+    "jdbc_plugin_present": true,
+    "manifest_platforms": {
+      "apache/kafka:3.9.1": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "confluentinc/cp-kafka-connect:7.8.0": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "postgres:16-alpine": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ]
+    },
+    "sample_kafka_value": "{\"event_seq\":1,\"event_id\":\"demo-new\",\"event_timestamp\":1796518800000,\"source_file\":\"lambda-demo.xlsx\",\"source_sheet\":\"demo\",\"source_row_number\":5,\"excel_row_number\":6,\"source_row_id\":\"a4bc87f684a99d3f311d13c0622d50813155708e406be50871364f598985d610\",\"invoice\":\"S-500\",\"stock_code\":\"SKU\",\"description\":\"Demo line\",\"quantity\":2,\"invoice_date\":1298973600000,\"price\":1.5,\"customer_id\":\"7\",\"country\":\"France\"}",
+    "task_state": "RUNNING"
+  },
+  "mismatches": {},
+  "scenario": "lambda-demo-v1",
+  "topic": "smartcommerce.transactions.raw"
+}

@@ -1,0 +1,27 @@
+{
+  "_status": "template for the isolated local stack, not Amal's shared Compose",
+  "_topic": "smartcommerce.transactions.raw",
+  "_topic_mapping": "table raw is published with topic.prefix smartcommerce.transactions. RegexRouter forces that exact topic name.",
+  "name": "smartcommerce-transactions-raw",
+  "config": {
+    "connector.class": "io.confluent.connect.jdbc.JdbcSourceConnector",
+    "tasks.max": "1",
+    "connection.url": "jdbc:postgresql://postgres:5432/${SMARTCOMMERCE_POSTGRES_DB}",
+    "connection.user": "${SMARTCOMMERCE_POSTGRES_USER}",
+    "connection.password": "${SMARTCOMMERCE_POSTGRES_PASSWORD}",
+    "mode": "incrementing",
+    "incrementing.column.name": "event_seq",
+    "schema.pattern": "public",
+    "table.whitelist": "raw",
+    "topic.prefix": "smartcommerce.transactions.",
+    "poll.interval.ms": "1000",
+    "validate.non.null": "false",
+    "numeric.mapping": "best_fit",
+    "quote.sql.identifiers": "always",
+    "db.timezone": "UTC",
+    "transforms": "route",
+    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.route.regex": ".*",
+    "transforms.route.replacement": "smartcommerce.transactions.raw"
+  }
+}

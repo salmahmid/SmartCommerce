@@ -37,9 +37,13 @@ simulateur JSON                     │
    Gold fact_order_line
 ```
 
-Kafka Connect JDBC Source est décrit dans `data_engineering/ops/kafka_connect/jdbc_source.proposed.json`. Statut : PROPOSED. Le classeur Excel n'est pas une source JDBC. Le connecteur suppose une table `retail_stream_outbox`. Ce chemin n'a pas été exécuté.
+Deux chemins de flux existent.
 
-Le moteur de flux testé localement est Spark Structured Streaming sur des fichiers JSON. Le simulateur écrit le même contrat d'événement que le futur message Kafka. Le remplacement de la source fichier par `readStream.format("kafka")` reste à faire quand un broker validé par l'équipe sera disponible.
+Le chemin fichier lit des JSON dans `data/stream_inbox`. Il reste couvert par les tests d'origine. Il ne porte pas de métadonnées Kafka.
+
+Le chemin Kafka lit `smartcommerce.transactions.raw`. Kafka Connect JDBC Source publie la table PostgreSQL `public.raw`. Spark Structured Streaming dépose chaque record dans Bronze streaming avec le topic, la partition, l'offset, l'horodatage Kafka et le JSON d'origine. Le checkpoint reprend au dernier offset commité. Un même offset n'est pas réécrit. Un rejeu métier est un nouvel offset et reste dans Bronze. Silver garde une seule ligne par `source_row_id`.
+
+Ce chemin a été exécuté le 6 décembre 2026 sur une pile Docker isolée, décrite dans `docs/AMAL_STREAM_PARAMETERS.md`. Le classeur complet n'a pas été rejoué dans Kafka. Le fichier `jdbc_source.proposed.json` reste une proposition non exécutée pour le Compose partagé.
 
 ## Horloges
 

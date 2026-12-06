@@ -42,6 +42,8 @@ Les lignes Bronze ne sont pas supprimées par la qualité. Un rejeu batch ignore
 
 Quand un même `source_row_id` arrive par le batch et par le flux, la charge métier du batch est retenue. Le flux n'additionne pas la quantité. Ce choix évite le double comptage sur un rejeu du classeur. Il est à confirmer avec Soumia si le flux doit, plus tard, corriger le batch.
 
+Le mécanisme a été exécuté le 6 décembre 2026 sur le scénario isolé : la ligne historique rejouée dans Kafka reste une ligne Gold, avec la quantité du batch. La validation métier du choix reste PROPOSED.
+
 ## D-005 — Clients inconnus, quantités négatives, doublons
 
 - Date : 2026-12-05
@@ -55,6 +57,15 @@ Ces trois populations restent dans Silver. Les flags sont une proposition de lec
 - Statut : TESTED
 
 Le premier `to_parquet` du classeur a levé `ArrowTypeError: Expected bytes, got a 'int' object` sur `Description`. Pandas avait laissé cette colonne en `object`. Bronze convertit Invoice, StockCode, Description, Customer ID et Country en chaîne pandas avant Parquet. Les nulls restent nulls. Le chargement suivant a déposé 1 067 371 lignes.
+
+## D-008 — Pile Kafka isolée, sans toucher au Compose partagé
+
+- Date : 2026-12-06
+- Statut : TESTED sur arm64. AMD64 présent dans les manifestes, non exécuté ici.
+
+Le port hôte 5432 reste occupé par `maintidoc-postgres`. La pile de test publie PostgreSQL sur 5433, Kafka sur 9092 et Kafka Connect sur 8083. Elle est dans `data_engineering/ops/local/docker-compose.yml`, avec le nom de projet `smartcommerce-salma-stream`. Les conteneurs étrangers n'ont pas été arrêtés. Le mot de passe de la base de démo n'est pas une valeur à réutiliser hors de cette pile, et aucun secret n'est commité.
+
+Le topic exécuté est `smartcommerce.transactions.raw`. Le connecteur est JDBC Source en mode incrémental. Spark consomme ce topic avec `spark-sql-kafka-0-10_2.13:4.1.0`.
 
 ## D-006 — Pas de dépôt Git distant
 

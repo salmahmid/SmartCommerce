@@ -47,15 +47,19 @@ def reconcile(batch_df, stream_df):
 
     from pyspark.sql.window import Window
 
+    # Batch wins. Two streaming deliveries of the same source id keep the
+    # later Kafka timestamp, then the later offset. File-source Bronze has
+    # no Kafka offset, so that tie-break stays inactive there.
+    order = [
+        F.col("_origin_rank").asc(),
+        F.col("_ingestion_timestamp").desc_nulls_last(),
+    ]
+    if "_kafka_offset" in combined.columns:
+        order.append(F.col("_kafka_offset").desc_nulls_last())
+    order.append(F.col("_bronze_event_id").asc_nulls_last())
     ranked = combined.withColumn(
         "_rn",
-        F.row_number().over(
-            Window.partitionBy("_source_row_id").orderBy(
-                F.col("_origin_rank").asc(),
-                F.col("_ingestion_timestamp").desc_nulls_last(),
-                F.col("_bronze_event_id").asc_nulls_last(),
-            )
-        ),
+        F.row_number().over(Window.partitionBy("_source_row_id").orderBy(*order)),
     )
     chosen = ranked.filter(F.col("_rn") == 1).drop("_rn", "_origin_rank")
     presence = combined.groupBy("_source_row_id").agg(
