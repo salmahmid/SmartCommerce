@@ -14,6 +14,10 @@ secrets/
 # Individual transactions and local lake data stay on this machine.
 data/raw/*
 data/staging/
+*.xlsx
+*.xls
+*.parquet
+*.zip
 data/delta/
 data/checkpoints/
 data/stream_inbox/
