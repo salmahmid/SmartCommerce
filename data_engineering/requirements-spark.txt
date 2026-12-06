@@ -1,0 +1,12 @@
+# Direct pins chosen for Apple Silicon, Python 3.11 and Java 17.
+# Pandas, NumPy, openpyxl and Matplotlib stay on the versions already
+# installed for the audit. See constraints-runtime.txt.
+#
+# Spark 4.2 is the newest minor Delta Lake 4.4.1 publishes, but
+# Great Expectations 1.25.0 allows pyspark<4.2. Spark 4.1.0 is the
+# 4.1 release named by the Delta Lake 4.4.1 build.
+pyspark==4.1.0
+delta-spark==4.4.1
+great-expectations==1.25.0
+pyarrow==18.1.0
+pytest==9.2.0

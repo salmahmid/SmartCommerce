@@ -1,0 +1,129 @@
+{
+    "rule_set_version": "silver-rules-v1-proposed",
+    "accepted": {
+        "success": true,
+        "rule_set_version": "silver-rules-v1-proposed",
+        "engine": "great_expectations",
+        "expectations": [
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Invoice",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "StockCode",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Quantity",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Price",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "InvoiceDate",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Country",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "_source_row_id",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            }
+        ]
+    },
+    "reconciled": {
+        "success": true,
+        "rule_set_version": "silver-rules-v1-proposed",
+        "engine": "great_expectations",
+        "expectations": [
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Invoice",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "StockCode",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Quantity",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Price",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "InvoiceDate",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "Country",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            },
+            {
+                "success": true,
+                "expectation_type": "expect_column_values_to_not_be_null",
+                "column": "_source_row_id",
+                "element_count": 1067371,
+                "unexpected_count": 0,
+                "missing_count": null
+            }
+        ]
+    }
+}

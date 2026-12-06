@@ -1,0 +1,18 @@
+{
+    "cancelled_and_negative_quantity": 19493,
+    "cancelled_and_non_negative_quantity": 1,
+    "negative_quantity_without_cancellation_marker": 3457,
+    "negative_price_and_cancellation_marker": 0,
+    "zero_price_and_cancellation_marker": 0,
+    "rows_in_exact_duplicate_groups": 67242,
+    "business_columns": [
+        "Invoice",
+        "StockCode",
+        "Description",
+        "Quantity",
+        "InvoiceDate",
+        "Price",
+        "Customer ID",
+        "Country"
+    ]
+}

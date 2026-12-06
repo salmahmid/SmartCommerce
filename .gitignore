@@ -1,0 +1,35 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+*.pem
+secrets/
+
+# Individual transactions and local lake data stay on this machine.
+data/raw/*
+data/staging/
+data/delta/
+data/checkpoints/
+data/stream_inbox/
+data/tmp/
+spark-warehouse/
+metastore_db/
+derby.log
+logs/
+*.log
+.ivy2/
+.spark/
+
+# Great Expectations file context, if one is created later.
+gx/
+uncommitted/
+great_expectations/
+
+.idea/
+.vscode/

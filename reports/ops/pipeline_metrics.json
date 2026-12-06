@@ -1,0 +1,12 @@
+{
+    "generated_at": "2026-12-06T00:07:35Z",
+    "grain": "aggregate_counts_only",
+    "bronze_batch_rows": 1067371,
+    "bronze_stream_rows": null,
+    "silver_rows": 1067371,
+    "quarantine_rows": 0,
+    "gold_fact_rows": 1067371,
+    "rows_observed_on_both_paths": 0,
+    "silver_rows_with_customer_id_missing": 243007,
+    "silver_cancellation_candidates": 19494
+}
