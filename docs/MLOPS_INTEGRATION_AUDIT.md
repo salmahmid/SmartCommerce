@@ -78,3 +78,27 @@ Status legend used below:
 - Runtime image is **not** declared compatible (build/import pending).  
 - Versions are **not** declared secure (no scan).  
 - Concurrency is **not** impossible outside the advisory lock.
+
+## FIX-01 … FIX-07 (étape 3.14 — post-push hardening)
+
+| ID | Problème | Correction | Fichiers | Test | Résultat | Limite | Collective? | Runtime? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FIX-01 | Symlink `.venv` sur bind mount / réutilisation venv hôte | Venv image-only `/opt/sc-runtime/.venv` ; `runtime_python.sh` ; DAG invoque modules sans `scripts/env.sh` | `Dockerfile.runtime`, `runtime_python.sh`, DAG, `task_commands`, `runtime_python.py` | `test_mlops_runtime_python.py` | FIXED AND UNIT TESTED | BUILD PENDING | Non | Oui (build image) |
+| FIX-02 | `run_lock` non acquis / non conservé sur le DAG | `--acquire-lock --persist-lock` au preflight ; `release_run_lock` ALL_DONE | `run_lock.py`, `preflight.py`, DAG, `pipeline_plan` | `test_mlops_run_lock.py` | FIXED AND UNIT TESTED | Pas de preuve multi-worker Airflow réel | Non | Oui (DAG live) |
+| FIX-03 | Collector actif ≠ écriture PG | Modes `plan-only` / `observe` / `publish` ; Compose `COLLECTOR_PUBLISH` | `collector.py`, Compose | readiness + plan-only | FIXED AND UNIT TESTED | Publish non exécuté ici | Oui (activer publish) | Oui |
+| FIX-04 | Refresh Grafana 15s vs collect 60s | Streaming refresh **60s** ; qualité **5m** ; alerte fraîcheur 3× interval | dashboards JSON, README, alerts | readiness | STATIC VALIDATED | Demo-15s optionnel | Oui (seuils) | Oui |
+| FIX-05 | Grafana/Superset vs `bi_writer` | `.env.example` documente readers ; Compose fallback `bi_writer` ; rôles gated | `.env.example`, proposed roles | readiness | PROPOSED | Roles non appliqués | **Oui** | Oui |
+| FIX-06 | Risques transverses Compose | Tests readiness : mounts, pip, privileged, URLs | `test_mlops_runtime_readiness.py` | readiness | STATIC VALIDATED | Pas de CVE/scan | Non | Oui |
+| FIX-07 | Docs | Tableau FIX + checklist | `docs/MLOPS_*.md` | lecture | STATIC VALIDATED | — | — | — |
+
+**Portée réelle du verrou (FIX-02) :** fichier sous `data/tmp/.smartcommerce_mlops_run.lock`, acquis au preflight (`persist=True`), libéré uniquement par `release-lock` si `run_id` correspond. `max_active_runs=1` / `max_active_tasks=1` restent la garde Airflow. Scripts manuels Salma/Soumia **non** couverts. Verrou résiduel après crash → retrait manuel.
+
+### 3.15.A — Faux succès DAG / feuille ALL_DONE
+
+| | |
+| --- | --- |
+| **Défaut** | `release_run_lock` était la **seule** feuille, avec `TriggerRule.ALL_DONE`. En Airflow 2.9.2, un DAG run est succès si toutes les feuilles sont `success`/`skipped` — une cleanup réussie masquait un échec amont. |
+| **Correction** | Deux feuilles terminales sœurs : `release_run_lock` (`ALL_DONE`) + `pipeline_complete` (`EmptyOperator`, `ALL_SUCCESS`). Pas d’arête `release → complete`. |
+| **Tests** | `tests/test_mlops_dag_terminal_status.py` (AST/plan + simulation légère — **pas** DagBag) |
+| **Limite** | Parsing/scheduler Airflow réel **RUNTIME VALIDATION PENDING** |
+| **Source** | https://airflow.apache.org/docs/apache-airflow/2.9.2/core-concepts/dag-run.html |

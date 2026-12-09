@@ -1,9 +1,14 @@
-"""Shared advisory lock for Amal-controlled MLOps pipeline runs.
+"""Shared advisory lock for Amal-controlled MLOps pipeline runs (FIX-02).
 
-Status: IMPLEMENTED (file lock) — does NOT protect Salma/Soumia scripts that
-bypass this module. Concurrent manual Spark jobs remain possible.
+Two modes:
+1. **Process-scoped** (default): hold an open fd; release via atexit / explicit release.
+   Suitable for single-process CLI jobs.
+2. **Persist across Airflow tasks** (``persist=True``): write lock file, close fd, keep
+   file until ``release_mlops_run_lock_for_run(run_id)``. Required because each Bash
+   task is a separate process — a preflight-only lock cannot cover the DAG.
 
-Never deletes run directories. Lock files are released on process exit / context exit.
+Does NOT protect Salma/Soumia scripts that bypass this module.
+Never deletes run directories. Never auto-deletes a lock owned by another run_id.
 """
 
 from __future__ import annotations
@@ -20,7 +25,7 @@ from mlops.airflow.pipeline_config import project_root
 
 
 class RunLockError(RuntimeError):
-    """Raised when the MLOps run lock cannot be acquired."""
+    """Raised when the MLOps run lock cannot be acquired or released safely."""
 
 
 def default_lock_path(root: Path | None = None) -> Path:
@@ -34,16 +39,19 @@ class RunLockHandle:
     run_id: str
     pid: int
     acquired_at: float
+    persist: bool = False
     _fd: int | None = None
 
     def release(self) -> None:
-        if self._fd is None:
+        if self._fd is not None:
+            try:
+                os.close(self._fd)
+            except OSError:
+                pass
+            self._fd = None
+        if self.persist:
+            # Persistent locks are released only via release_mlops_run_lock_for_run.
             return
-        try:
-            os.close(self._fd)
-        except OSError:
-            pass
-        self._fd = None
         try:
             if self.path.exists():
                 self.path.unlink()
@@ -56,8 +64,12 @@ class RunLockHandle:
             "run_id": self.run_id,
             "pid": self.pid,
             "acquired_at": self.acquired_at,
+            "persist": self.persist,
             "scope": "amal_mlops_controlled_only",
-            "note": "Does not protect manual scripts that skip this lock",
+            "note": (
+                "Does not protect manual scripts that skip this lock. "
+                "persist=True keeps the file until explicit release by matching run_id."
+            ),
         }
 
 
@@ -77,12 +89,13 @@ def acquire_mlops_run_lock(
     root: Path | None = None,
     lock_path: Path | None = None,
     stale_seconds: float = 86_400.0,
+    persist: bool = False,
 ) -> dict[str, Any]:
-    """Acquire an exclusive non-blocking flock-style lock via O_EXCL create.
+    """Acquire exclusive lock via O_EXCL create.
 
-    If a lock file exists but the recorded PID is dead and older than
-    *stale_seconds*, refuse automatic takeover — operator must remove manually
-    (non-destructive policy: never auto-delete another run's directory).
+    persist=False: keep fd open; atexit releases (single process).
+    persist=True: close fd after write; file remains until matching run_id release.
+    Stale locks are never auto-deleted.
     """
     global _ACTIVE
     path = Path(lock_path) if lock_path is not None else default_lock_path(root)
@@ -92,6 +105,7 @@ def acquire_mlops_run_lock(
         "run_id": run_id,
         "pid": os.getpid(),
         "acquired_at": time.time(),
+        "persist": persist,
         "hostname": os.uname().nodename if hasattr(os, "uname") else "unknown",
     }
 
@@ -110,7 +124,8 @@ def acquire_mlops_run_lock(
                 alive = False
         raise RunLockError(
             f"MLOps run lock held at {path} by run_id={holder.get('run_id')!r} "
-            f"pid={holder_pid} alive={alive} age_s={age:.0f}. "
+            f"pid={holder_pid} alive={alive} age_s={age:.0f} "
+            f"persist={holder.get('persist')}. "
             "Refuse automatic deletion of lock or run directories. "
             "Wait for the other Amal-controlled job, or remove the stale lock "
             f"file manually after confirming no worker is active "
@@ -127,24 +142,60 @@ def acquire_mlops_run_lock(
             pass
         raise
 
+    if persist:
+        os.close(fd)
+        fd = None  # type: ignore[assignment]
+
     handle = RunLockHandle(
         path=path,
         run_id=run_id,
         pid=payload["pid"],
         acquired_at=payload["acquired_at"],
+        persist=persist,
         _fd=fd,
     )
     _ACTIVE = handle
 
-    def _cleanup() -> None:
-        handle.release()
+    if not persist:
 
-    atexit.register(_cleanup)
+        def _cleanup() -> None:
+            handle.release()
+
+        atexit.register(_cleanup)
+
     return handle.to_dict()
 
 
 def release_mlops_run_lock() -> None:
+    """Release process-scoped lock held by this process."""
     global _ACTIVE
     if _ACTIVE is not None:
+        if _ACTIVE.persist:
+            # Must use release_mlops_run_lock_for_run for persistent locks.
+            _ACTIVE = None
+            return
         _ACTIVE.release()
         _ACTIVE = None
+
+
+def release_mlops_run_lock_for_run(
+    run_id: str,
+    *,
+    root: Path | None = None,
+    lock_path: Path | None = None,
+) -> dict[str, Any]:
+    """Release a persistent lock only when holder.run_id matches *run_id*."""
+    global _ACTIVE
+    path = Path(lock_path) if lock_path is not None else default_lock_path(root)
+    if not path.exists():
+        return {"released": False, "reason": "absent", "path": str(path)}
+    holder = _read_holder(path) or {}
+    if holder.get("run_id") != run_id:
+        raise RunLockError(
+            f"Refuse release: lock at {path} owned by run_id={holder.get('run_id')!r}, "
+            f"not {run_id!r}"
+        )
+    path.unlink()
+    if _ACTIVE is not None and _ACTIVE.path == path:
+        _ACTIVE = None
+    return {"released": True, "run_id": run_id, "path": str(path)}

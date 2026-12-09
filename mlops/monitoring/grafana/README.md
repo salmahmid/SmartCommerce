@@ -3,7 +3,7 @@
 | Dashboard | UID | File | Refresh | Default time |
 | --- | --- | ---: | ---: | --- |
 | SmartCommerce — Pipeline Quality | `sc-pipeline-quality` | `dashboards/pipeline_quality.json` | 5m | now-90d → now |
-| SmartCommerce — Streaming Operations | `sc-streaming-ops` | `dashboards/streaming_operations.json` | 15s | now-1h → now |
+| SmartCommerce — Streaming Operations | `sc-streaming-ops` | `dashboards/streaming_operations.json` | 60s (aligned with collector default; demo-15s optional) | now-1h → now |
 
 Datasource UID (shared): **`smartcommerce-bi`**  
 Classic Grafana JSON · `schemaVersion` 39 · compatible intent for candidate **Grafana 11.2.0** (**PROVISIONING VALIDATION PENDING**).

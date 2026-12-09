@@ -16,7 +16,8 @@ Thresholds below are academic proposals — not collectively approved.
 | `sc_alert_task_failed` | `tasks_failed >= 1` | 1m | |
 | `sc_alert_connect_unreachable` | `connect_reachable IS FALSE` for N consecutive observations | 3m | N PROPOSED = 3 |
 | `sc_alert_collector_stale` | `max(observed_at)` older than 2 minutes while collector expected | 2m | Absence of data ≠ connector FAILED |
-| `sc_alert_pipeline_snapshot_stale` | latest `pipeline_metrics.generated_at` older than 24h | 15m | Snapshot cadence ≠ 15s refresh |
+| `sc_alert_pipeline_snapshot_stale` | latest `pipeline_metrics.generated_at` older than 24h | 15m | Snapshot cadence ≠ dashboard refresh |
+| `sc_alert_streaming_obs_stale` | latest `monitoring.streaming_health.observed_at` older than 3× collector interval (default 180s) | 2m | Align with COLLECTOR_INTERVAL_SECONDS |
 | `sc_alert_quarantine_growth` | `quarantine_rows` increased vs previous snapshot | 15m | Quarantine ≠ automatic outage |
 | `sc_alert_lag_high` | `consumer_lag > threshold` | — | **Disabled** while lag stays NULL |
 

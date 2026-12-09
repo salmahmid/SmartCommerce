@@ -10,7 +10,7 @@
   "timezone": "utc",
   "schemaVersion": 39,
   "version": 1,
-  "refresh": "15s",
+  "refresh": "60s",
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -801,7 +801,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### Limits (PROPOSED monitoring)\n- TCP \u2260 Kafka protocol health\n- Connect HTTP \u2260 connector/tasks RUNNING\n- Kafka offsets \u2260 business transaction counts\n- Spark lag stays **NULL** without checkpoint instrumentation\n- Grafana refresh \u2260 collector interval\n"
+        "content": "### Limits (PROPOSED monitoring)\n- TCP \u2260 Kafka protocol health\n- Connect HTTP \u2260 connector/tasks RUNNING\n- Kafka offsets \u2260 business transaction counts\n- Spark lag stays **NULL** without checkpoint instrumentation\n- Default refresh aligned to collector interval (60s). Demo-15s must set both explicitly.\n"
       }
     }
   ],

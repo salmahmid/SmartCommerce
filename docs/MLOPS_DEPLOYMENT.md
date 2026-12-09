@@ -1,6 +1,7 @@
 # SmartCommerce — MLOps deployment guide
 
-**Status:** IMPLEMENTED (Compose + docs) · STATIC VALIDATED · UNIT TESTED (infra tests) · BUILD PENDING · RUNTIME VALIDATION PENDING
+**Status:** IMPLEMENTED (Compose + docs) · STATIC VALIDATED · UNIT TESTED · BUILD PENDING · RUNTIME VALIDATION PENDING  
+**Étape 3.14:** FIX-01 runtime Python isolation (no host `.venv` symlink); FIX-02 DAG-scoped persist lock; FIX-03 collector modes; FIX-04 Grafana 60s refresh.
 
 This document describes the **shared** root stack (`name: smartcommerce`). It does **not** replace Salma’s isolated Compose under `data_engineering/ops/local/` (`smartcommerce-salma-stream`).
 

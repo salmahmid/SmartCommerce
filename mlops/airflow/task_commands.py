@@ -29,7 +29,14 @@ class TaskCommand:
 
 
 def _python(config: PipelineConfig) -> str:
-    return str(config.project_root / ".venv" / "bin" / "python")
+    """Prefer SMARTCOMMERCE_VENV (container); never create host .venv (FIX-01)."""
+    from mlops.orchestration.runtime_python import resolve_runtime_python
+
+    try:
+        return str(resolve_runtime_python(config.project_root))
+    except Exception:
+        # Plan-only hosts without SMARTCOMMERCE_VENV still document the conventional path.
+        return str(config.project_root / ".venv" / "bin" / "python")
 
 
 def assert_safe_path_arg(path: Path | str, *, label: str) -> str:
@@ -49,10 +56,9 @@ def build_env_prefix_argv(config: PipelineConfig) -> list[str]:
 
 
 def bronze_batch_command(config: PipelineConfig) -> TaskCommand:
-    script = config.project_root / "scripts" / "02_bronze_batch.sh"
     return TaskCommand(
         task_id="bronze_batch",
-        argv=(str(script),),
+        argv=(_python(config), "-m", "data_engineering.bronze.ingest_batch"),
         description="Land Online Retail II workbook into Bronze batch Delta",
         requires_spark=True,
     )
@@ -85,10 +91,9 @@ def bronze_kafka_command(config: PipelineConfig) -> TaskCommand:
 
 
 def silver_command(config: PipelineConfig) -> TaskCommand:
-    script = config.project_root / "scripts" / "05_silver.sh"
     return TaskCommand(
         task_id="silver",
-        argv=(str(script),),
+        argv=(_python(config), "-m", "data_engineering.silver.build_silver"),
         description=(
             "Reconcile Bronze batch+stream, quarantine structural failures, GX on accepted"
         ),
@@ -97,10 +102,9 @@ def silver_command(config: PipelineConfig) -> TaskCommand:
 
 
 def gold_command(config: PipelineConfig) -> TaskCommand:
-    script = config.project_root / "scripts" / "06_gold.sh"
     return TaskCommand(
         task_id="gold",
-        argv=(str(script),),
+        argv=(_python(config), "-m", "data_engineering.gold.build_gold"),
         description="Publish gold/fact_order_line from Silver accepted rows",
         requires_spark=True,
     )
@@ -286,11 +290,44 @@ def preflight_command(config: PipelineConfig) -> TaskCommand:
         config.publication_mode,
         "--run-id",
         config.run_id,
+        "--acquire-lock",
+        "--persist-lock",
     ]
     return TaskCommand(
         task_id="preflight",
         argv=tuple(argv),
-        description="Validate configuration, live secrets presence, exclusive outputs",
+        description=(
+            "Validate configuration, historical isolation, acquire DAG-scoped run lock"
+        ),
+    )
+
+
+def release_run_lock_command(config: PipelineConfig) -> TaskCommand:
+    return TaskCommand(
+        task_id="release_run_lock",
+        argv=(
+            _python(config),
+            "-m",
+            "mlops.orchestration.preflight",
+            "--check",
+            "release-lock",
+            "--run-id",
+            config.run_id,
+        ),
+        description="Release persistent MLOps run lock for this run_id (ALL_DONE cleanup leaf)",
+    )
+
+
+def pipeline_complete_command(config: PipelineConfig) -> TaskCommand:
+    """Plan-only placeholder for the DAG EmptyOperator success leaf."""
+    return TaskCommand(
+        task_id="pipeline_complete",
+        argv=("true",),
+        description=(
+            "EmptyOperator terminal success gate (ALL_SUCCESS); "
+            "sibling leaf of release_run_lock — prevents ALL_DONE cleanup from "
+            "masking upstream failures"
+        ),
     )
 
 

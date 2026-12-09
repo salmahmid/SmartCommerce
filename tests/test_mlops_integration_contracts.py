@@ -246,6 +246,8 @@ def test_dockerfile_runtime_venv_outside_mount() -> None:
     )
     assert "/opt/sc-runtime/.venv" in text
     assert "SMARTCOMMERCE_VENV" in text
+    assert "${SMARTCOMMERCE_ROOT}/.venv" not in text
+    assert "smartcommerce-runtime-entrypoint" not in text
 
 
 def test_concurrency_flags_in_dag() -> None:

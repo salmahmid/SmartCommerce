@@ -42,12 +42,13 @@ def _choose_ingestion_branch(**context) -> str:
 
 
 def _bash(task_id: str, body: str, *, trigger_rule: str | None = None) -> "BashOperator":
+    # FIX-01: use Amal runtime_python.sh — never source scripts/env.sh here so we do
+    # not force $ROOT/.venv, and never create a .venv symlink on the bind mount.
+    # Invoke Python modules with $PYSPARK_PYTHON (not scripts/0x_*.sh that re-source env.sh).
     prefix = (
         "set -euo pipefail; "
         'cd "${SMARTCOMMERCE_ROOT}"; '
-        'if [ -z "${JAVA_HOME:-}" ]; then '
-        'echo "JAVA_HOME must be set on the Airflow worker" >&2; exit 2; fi; '
-        "source scripts/env.sh; "
+        "source mlops/infrastructure/scripts/runtime_python.sh; "
     )
     kwargs = {
         "task_id": task_id,
@@ -120,7 +121,8 @@ if AIRFLOW_AVAILABLE:
                 "-m mlops.orchestration.preflight --check pipeline "
                 '--ingestion-mode "$SC_INGESTION_MODE" '
                 '--publication-mode "$SC_PUBLICATION_MODE" '
-                '--run-id "$SC_RUN_ID"'
+                '--run-id "$SC_RUN_ID" '
+                "--acquire-lock --persist-lock"
             ),
         )
         init_ctx = _bash(
@@ -135,7 +137,11 @@ if AIRFLOW_AVAILABLE:
             python_callable=_choose_ingestion_branch,
         )
         historical_continue = EmptyOperator(task_id="historical_ingest_continue")
-        bronze_batch = _bash("bronze_batch", common_env + "scripts/02_bronze_batch.sh")
+        # Module form avoids scripts/env.sh resetting PYSPARK_PYTHON to host .venv.
+        bronze_batch = _bash(
+            "bronze_batch",
+            py_cmd("-m data_engineering.bronze.ingest_batch"),
+        )
         kafka_services = _bash(
             "kafka_services_check",
             py_cmd(
@@ -164,8 +170,8 @@ if AIRFLOW_AVAILABLE:
             task_id="ingest_join",
             trigger_rule=TriggerRule.NONE_FAILED,
         )
-        silver = _bash("silver", common_env + "scripts/05_silver.sh")
-        gold = _bash("gold", common_env + "scripts/06_gold.sh")
+        silver = _bash("silver", py_cmd("-m data_engineering.silver.build_silver"))
+        gold = _bash("gold", py_cmd("-m data_engineering.gold.build_gold"))
         validate_gold = _bash(
             "validate_gold_interface",
             py_cmd(
@@ -234,6 +240,23 @@ if AIRFLOW_AVAILABLE:
                 '--versioned-metrics "$SMARTCOMMERCE_ROOT/reports/ops/pipeline_metrics.json"'
             ),
         )
+        # FIX-02 / 3.15.A: cleanup must run after failures, but MUST NOT be the sole leaf.
+        # Airflow 2.9.2: DAG run success depends on leaf tasks — an ALL_DONE cleanup leaf
+        # that succeeds after upstream failure would mark the DAG SUCCESS (false success).
+        # Keep two terminal siblings: release_run_lock (ALL_DONE) + pipeline_complete (ALL_SUCCESS).
+        # Ref: https://airflow.apache.org/docs/apache-airflow/2.9.2/core-concepts/dag-run.html
+        release_lock = _bash(
+            "release_run_lock",
+            py_cmd(
+                "-m mlops.orchestration.preflight --check release-lock "
+                '--run-id "$SC_RUN_ID"'
+            ),
+            trigger_rule=TriggerRule.ALL_DONE,
+        )
+        pipeline_complete = EmptyOperator(
+            task_id="pipeline_complete",
+            trigger_rule=TriggerRule.ALL_SUCCESS,
+        )
 
         preflight >> init_ctx
         init_ctx >> branch
@@ -250,5 +273,8 @@ if AIRFLOW_AVAILABLE:
         analytics_forecast >> publish_mlflow
         collect_metrics >> publish_monitoring
         [publish_bi, publish_mlflow, publish_monitoring] >> validate_final
+        # Both remain terminal leaves (no release_run_lock >> pipeline_complete edge).
+        validate_final >> release_lock
+        validate_final >> pipeline_complete
 else:
     dag = None

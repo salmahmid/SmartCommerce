@@ -26,10 +26,12 @@ from mlops.airflow.task_commands import (
     init_run_context_command,
     kafka_connector_check_command,
     kafka_services_check_command,
+    pipeline_complete_command,
     preflight_command,
     publish_bi_command,
     publish_mlflow_command,
     publish_monitoring_command,
+    release_run_lock_command,
     silver_command,
     validate_final_command,
     validate_gold_command,
@@ -102,6 +104,8 @@ def build_pipeline_plan(config: PipelineConfig) -> PipelinePlan:
         "publish_mlflow": publish_mlflow_command(config),
         "publish_monitoring": publish_monitoring_command(config),
         "validate_final_run": validate_final_command(config),
+        "release_run_lock": release_run_lock_command(config),
+        "pipeline_complete": pipeline_complete_command(config),
     }
     ensure_no_forbidden_demo(commands.values())
 
@@ -198,6 +202,18 @@ def build_pipeline_plan(config: PipelineConfig) -> PipelinePlan:
                 commands["validate_final_run"],
                 upstream=("publish_bi", "publish_mlflow", "publish_monitoring"),
             ),
+            PlannedTask(
+                "release_run_lock",
+                commands["release_run_lock"],
+                upstream=("validate_final_run",),
+                trigger_rule="all_done",
+            ),
+            PlannedTask(
+                "pipeline_complete",
+                commands["pipeline_complete"],
+                upstream=("validate_final_run",),
+                trigger_rule="all_success",
+            ),
         ]
     )
 
@@ -207,7 +223,10 @@ def build_pipeline_plan(config: PipelineConfig) -> PipelinePlan:
 
 
 def required_services(config: PipelineConfig) -> list[str]:
-    services = ["local Java 17", "project .venv with Spark stack"]
+    services = [
+        "local Java 17",
+        "SMARTCOMMERCE_VENV or project .venv (never auto-symlink host .venv)",
+    ]
     if config.ingestion_mode == "kafka":
         services.extend(
             [

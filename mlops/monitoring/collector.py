@@ -1,9 +1,18 @@
-"""Periodic / one-shot streaming health collector orchestration.
+"""Periodic / one-shot streaming health collector orchestration (FIX-03).
 
-Future runtime command (do not run against live services in offline sessions):
+Modes (explicit; never imply PostgreSQL writes by default):
 
-  python -m mlops.monitoring.collector --interval-seconds 15 --max-iterations 10
+  plan-only     — validate schedule; no network; no publish
+  observe       — collect observations; print JSON; no PostgreSQL
+  publish       — collect and write to BI monitoring schema (requires env + driver)
 
+Future runtime examples (do not run against live services in offline sessions):
+
+  python -m mlops.monitoring.collector --mode plan-only --interval-seconds 60
+  python -m mlops.monitoring.collector --mode observe --interval-seconds 60 --max-iterations 1
+  python -m mlops.monitoring.collector --mode publish --interval-seconds 60 --max-iterations 1
+
+Compose profile ``collector`` defaults to observe-equivalent unless COLLECTOR_PUBLISH=true.
 Does not launch Spark, does not scan the lakehouse, does not mutate Connect.
 """
 
@@ -11,10 +20,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import signal
 import sys
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from mlops.monitoring.collect_streaming_health import (
     DEFAULT_CONNECTOR_NAME,
@@ -27,13 +37,17 @@ from mlops.monitoring.collect_streaming_health import (
     collect_observation,
 )
 
+CollectorMode = Literal["plan-only", "observe", "publish"]
+DEFAULT_INTERVAL_SECONDS = 60.0
+LIVE_BI_ENV = (
+    "SMARTCOMMERCE_BI_DB_NAME",
+    "SMARTCOMMERCE_BI_DB_USER",
+    "SMARTCOMMERCE_BI_DB_PASSWORD",
+)
+
 
 class CollectorConfigError(ValueError):
     """Invalid collector scheduling parameters."""
-
-
-class _StopRequested(Exception):
-    """Internal stop signal for controlled shutdown."""
 
 
 def validate_schedule(interval_seconds: float, timeout_seconds: float) -> None:
@@ -46,6 +60,17 @@ def validate_schedule(interval_seconds: float, timeout_seconds: float) -> None:
             "timeout_seconds must be strictly less than interval_seconds "
             f"(got timeout={timeout_seconds}, interval={interval_seconds})"
         )
+
+
+def require_publish_prerequisites(environ: dict | None = None) -> list[str]:
+    """Return missing BI env names for publish mode (values never returned)."""
+    env = os.environ if environ is None else environ
+    missing = []
+    for name in LIVE_BI_ENV:
+        value = env.get(name)
+        if value is None or value == "":
+            missing.append(name)
+    return missing
 
 
 def run_collector(
@@ -63,11 +88,6 @@ def run_collector(
     publish_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """Run one or more observations.
-
-    publish=False keeps results in-memory/stdout planning only.
-    Live publish requires publish_fn and is RUNTIME VALIDATION PENDING.
-    """
     validate_schedule(interval_seconds, timeout_seconds)
     if max_iterations < 1:
         raise CollectorConfigError("max_iterations must be >= 1")
@@ -114,7 +134,13 @@ def run_collector(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interval-seconds", type=float, default=15.0)
+    parser.add_argument(
+        "--mode",
+        choices=("plan-only", "observe", "publish"),
+        default=None,
+        help="Explicit collector mode (preferred over --plan-only/--publish flags)",
+    )
+    parser.add_argument("--interval-seconds", type=float, default=DEFAULT_INTERVAL_SECONDS)
     parser.add_argument("--max-iterations", type=int, default=1)
     parser.add_argument("--timeout-seconds", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     parser.add_argument("--connect-url", default=DEFAULT_CONNECT_URL)
@@ -124,14 +150,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--publish",
         action="store_true",
-        help="Publish each observation to PostgreSQL (requires psycopg + schema)",
+        help="Deprecated alias for --mode publish",
     )
     parser.add_argument(
         "--plan-only",
         action="store_true",
-        help="Validate schedule parameters and exit without collecting",
+        help="Deprecated alias for --mode plan-only",
     )
     args = parser.parse_args(argv)
+
+    mode: CollectorMode
+    if args.mode is not None:
+        mode = args.mode  # type: ignore[assignment]
+    elif args.plan_only:
+        mode = "plan-only"
+    elif args.publish:
+        mode = "publish"
+    else:
+        mode = "observe"
 
     try:
         validate_schedule(args.interval_seconds, args.timeout_seconds)
@@ -139,21 +175,39 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    if args.plan_only:
+    if mode == "plan-only":
         print(
             json.dumps(
                 {
                     "status": "plan_only",
+                    "mode": mode,
+                    "writes_postgres": False,
                     "interval_seconds": args.interval_seconds,
                     "max_iterations": args.max_iterations,
                     "timeout_seconds": args.timeout_seconds,
-                    "publish": args.publish,
-                    "note": "No network calls performed",
+                    "note": "No network calls performed; publication remains opt-in",
                 },
                 indent=2,
             )
         )
         return 0
+
+    if mode == "publish":
+        missing = require_publish_prerequisites()
+        if missing:
+            print(
+                "ERROR: publish mode missing BI env: " + ", ".join(missing),
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            import psycopg  # noqa: F401
+        except ImportError:
+            print(
+                "ERROR: publish mode requires psycopg (v3) — driver not installed",
+                file=sys.stderr,
+            )
+            return 2
 
     stop = {"flag": False}
 
@@ -164,7 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _handle)
 
     publish_fn = None
-    if args.publish:
+    do_publish = mode == "publish"
+    if do_publish:
         from mlops.monitoring.publish_streaming_health import (
             publish_observation,
             validate_observation,
@@ -181,11 +236,21 @@ def main(argv: list[str] | None = None) -> int:
         connector_name=args.connector_name,
         kafka_bootstrap=args.kafka_bootstrap,
         source_id=args.source_id,
-        publish=args.publish,
+        publish=do_publish,
         publish_fn=publish_fn,
         should_stop=lambda: stop["flag"],
     )
-    print(json.dumps({"status": "completed", "results": results}, indent=2))
+    print(
+        json.dumps(
+            {
+                "status": "completed",
+                "mode": mode,
+                "writes_postgres": do_publish,
+                "results": results,
+            },
+            indent=2,
+        )
+    )
     return 0
 
 

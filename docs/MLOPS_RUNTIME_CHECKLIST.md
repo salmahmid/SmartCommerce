@@ -51,10 +51,27 @@ Each step lists prerequisites, future commands, expected result, verification, s
   `docker build -f mlops/infrastructure/Dockerfile.mlflow -t smartcommerce-mlflow:2.16.2 .`  
   `docker build -f mlops/infrastructure/Dockerfile.superset -t smartcommerce-superset:4.0.2 .`  
   `docker build -f mlops/infrastructure/Dockerfile.collector -t smartcommerce-collector:3.11 .`
-- **Attendu:** Imports `pyspark` / `psycopg2` OK dans chaque image
-- **Vérification:** `docker run --rm IMAGE python -c '…'`
-- **Arrêt:** Conflit pip Airflow↔Spark non résolu
-- **Reprise:** Garder image stock + hybrid host Spark; ne pas forcer pip-at-start durable
+- **Attendu:** Imports `pyspark` / `psycopg2` OK dans chaque image; **aucun** `.venv` créé sous le bind mount du dépôt
+- **Vérification:** `docker run --rm IMAGE python -c '…'`; confirmer `SMARTCOMMERCE_VENV=/opt/sc-runtime/.venv`
+- **Arrêt:** Conflit pip Airflow↔Spark non résolu; ou apparition d’un symlink `.venv` sur l’hôte
+- **Reprise:** Garder image stock + hybrid host Spark; ne pas forcer pip-at-start durable; utiliser `runtime_python.sh`
+
+### Critères d’arrêt transverses (3.14)
+
+- Preflight historical refuse si Bronze Streaming Delta existe.
+- Collector avec `COLLECTOR_PUBLISH=false` ne doit **pas** être présenté comme alimentant PostgreSQL.
+- Readers Grafana/Superset : ne pas démarrer en mode « opérationnel » avant `governance-roles` validé.
+
+### Airflow terminal status (3.15.A) — runtime futur
+
+Sur environnement de test **isolé** (jamais sur artefacts historiques de démo) :
+
+1. Exécution réussie du DAG → `pipeline_complete` et `release_run_lock` en success ; verrou absent.
+2. Échec contrôlé d’une tâche obligatoire → DAG run **FAILED** (pas SUCCESS).
+3. Vérifier que `release_run_lock` a quand même tourné (`ALL_DONE`) et libéré le verrou du `run_id`.
+4. Vérifier qu’aucune donnée historique partagée n’est endommagée.
+
+Ne pas provoquer cet échec réel durant les sessions offline.
 
 ### 6. PostgreSQL et initialisation
 

@@ -32,7 +32,19 @@ flowchart TD
   publish_bi --> validate_final_run
   publish_mlflow --> validate_final_run
   publish_monitoring --> validate_final_run
+  validate_final_run --> release_run_lock
+  validate_final_run --> pipeline_complete
 ```
+
+### Terminal leaves (3.15.A)
+
+| Task | Trigger rule | Role |
+| --- | --- | --- |
+| `release_run_lock` | `ALL_DONE` | Cleanup lock; may run after upstream failure |
+| `pipeline_complete` | `ALL_SUCCESS` | Success gate leaf — prevents ALL_DONE cleanup from masking failures |
+
+Both must remain **sibling leaves** (no `release_run_lock >> pipeline_complete`).  
+Airflow DagBag / live FAIL semantics: **RUNTIME VALIDATION PENDING**.
 
 Logical plan tasks (without Airflow branch/join empties) are produced by:
 
@@ -73,9 +85,9 @@ python -m mlops.airflow.pipeline_plan \
 
 ## Worker environment
 
-Worker must provide `JAVA_HOME` (Amal example: `/usr/lib/jvm/java-17-openjdk-amd64`), then `source scripts/env.sh`. Do not hard-code Salma macOS Temurin paths in shared config.
+Worker must provide `JAVA_HOME` and `SMARTCOMMERCE_VENV` (container: `/opt/sc-runtime/.venv`). DAG tasks source `mlops/infrastructure/scripts/runtime_python.sh` (not `scripts/env.sh`) to avoid host `.venv` symlink pollution. Do not hard-code Salma macOS Temurin paths in shared config.
 
-Containerized Airflow cannot blindly reuse the WSL `.venv` without an explicit image/volume design. No Docker socket / privileged defaults.
+No Docker socket / privileged defaults.
 
 ## Live prerequisites
 

@@ -169,6 +169,7 @@ def check_pipeline(
     bronze_stream: Path | None = None,
     root: Path | None = None,
     acquire_lock: bool = False,
+    persist_lock: bool = False,
 ) -> dict:
     sanitize_run_id(run_id)
     missing: list[str] = []
@@ -185,6 +186,7 @@ def check_pipeline(
         "Analytics/ML retries disabled: exclusive output directories",
         "Do not use scripts/09_lambda_demo.sh in e2e",
         "Shared MLOps run lock does not cover manual Salma/Soumia scripts",
+        "Airflow max_active_runs=1 / max_active_tasks=1 remain primary concurrency guards",
     ]
     isolation: dict | None = None
     if ingestion_mode == "historical":
@@ -205,7 +207,14 @@ def check_pipeline(
     if acquire_lock:
         from mlops.orchestration.run_lock import acquire_mlops_run_lock
 
-        lock_info = acquire_mlops_run_lock(run_id=run_id, root=root)
+        # persist_lock=True keeps the file for the whole DAG (separate Bash processes).
+        lock_info = acquire_mlops_run_lock(
+            run_id=run_id, root=root, persist=persist_lock
+        )
+        notes.append(
+            "run lock acquired "
+            + ("persist=True (DAG-scoped)" if persist_lock else "process-scoped")
+        )
 
     return {
         "ingestion_mode": ingestion_mode,
@@ -216,6 +225,13 @@ def check_pipeline(
         "run_lock": lock_info,
         "notes": notes,
     }
+
+
+def release_pipeline_lock(run_id: str, *, root: Path | None = None) -> dict:
+    sanitize_run_id(run_id)
+    from mlops.orchestration.run_lock import release_mlops_run_lock_for_run
+
+    return release_mlops_run_lock_for_run(run_id, root=root)
 
 
 def check_init_run_dir(run_dir: Path) -> dict:
@@ -248,6 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             "kafka-services",
             "kafka-connector",
             "historical-isolation",
+            "release-lock",
         ),
     )
     parser.add_argument("--ingestion-mode", choices=("historical", "kafka"))
@@ -263,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Acquire shared MLOps run lock (does not cover manual scripts)",
     )
+    parser.add_argument(
+        "--persist-lock",
+        action="store_true",
+        help="Keep lock file after this process exits (DAG-scoped; release via release-lock)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -277,7 +299,12 @@ def main(argv: list[str] | None = None) -> int:
                 args.run_id,
                 bronze_stream=args.bronze_stream,
                 acquire_lock=args.acquire_lock,
+                persist_lock=args.persist_lock,
             )
+        elif args.check == "release-lock":
+            if not args.run_id:
+                raise PreflightError("release-lock requires --run-id")
+            result = release_pipeline_lock(args.run_id)
         elif args.check == "historical-isolation":
             result = check_historical_bronze_stream_isolation(args.bronze_stream)
         elif args.check == "init-run-dir":

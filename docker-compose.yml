@@ -502,6 +502,7 @@ services:
       COLLECTOR_CONNECT_URL: ${COLLECTOR_CONNECT_URL:-http://kafka-connect:8083}
       COLLECTOR_KAFKA_BOOTSTRAP: ${COLLECTOR_KAFKA_BOOTSTRAP:-kafka:29092}
       COLLECTOR_CONNECTOR_NAME: ${CONNECT_CONNECTOR_NAME:-smartcommerce-transactions-raw}
+      # false => --mode observe (no PG writes). true => --mode publish (explicit).
       COLLECTOR_PUBLISH: ${COLLECTOR_PUBLISH:-false}
     volumes:
       - ./:/opt/smartcommerce:ro
@@ -509,15 +510,16 @@ services:
     command:
       - |
         set -euo pipefail
-        PUBLISH_FLAG=""
+        MODE="observe"
         if [ "$${COLLECTOR_PUBLISH}" = "true" ]; then
-          PUBLISH_FLAG="--publish"
+          MODE="publish"
         fi
+        echo "collector mode=$${MODE} writes_postgres=$$([ \"$${MODE}\" = publish ] && echo true || echo false)"
         exec python -m mlops.monitoring.collector \
+          --mode "$${MODE}" \
           --interval-seconds "$${COLLECTOR_INTERVAL_SECONDS}" \
           --timeout-seconds "$${COLLECTOR_TIMEOUT_SECONDS}" \
           --max-iterations "$${COLLECTOR_MAX_ITERATIONS:-1000000}" \
           --connect-url "$${COLLECTOR_CONNECT_URL}" \
           --kafka-bootstrap "$${COLLECTOR_KAFKA_BOOTSTRAP}" \
-          --connector-name "$${COLLECTOR_CONNECTOR_NAME}" \
-          $${PUBLISH_FLAG}
+          --connector-name "$${COLLECTOR_CONNECTOR_NAME}"
