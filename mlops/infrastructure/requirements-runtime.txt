@@ -1,0 +1,29 @@
+# SmartCommerce Airflow+Spark runtime image requirements (RECIPE ONLY — not installed here)
+# Status: PROPOSED / BUILD PENDING
+#
+# Install order inside Dockerfile.runtime:
+#   1. Apache Airflow with official constraints for the chosen version + Python 3.11
+#   2. Project Spark / Delta / GX pins from data_engineering/requirements-spark.txt
+#   3. BI / MLflow client extras below
+#
+# Conflicts are expected between Airflow constraints and Spark/ML stacks.
+# Do not claim resolution success without a real image build.
+
+# --- Airflow (install via constraints URL in Dockerfile; pin shown for documentation) ---
+# apache-airflow==2.9.2
+# Constraints:
+#   https://raw.githubusercontent.com/apache/airflow/constraints-2.9.2/constraints-3.11.txt
+
+# --- Reuse project Spark pins (copied/installed from requirements-spark.txt) ---
+# pyspark==4.1.0
+# delta-spark==4.4.1
+# great-expectations==1.25.0
+
+# --- PostgreSQL client for BI publishers ---
+psycopg[binary]==3.2.3
+
+# --- MLflow tracking client (server runs in a separate container) ---
+mlflow==2.16.2
+
+# --- Optional analytics helpers already used by project modules ---
+# Keep versions aligned with analytics_ml / data_engineering when building.

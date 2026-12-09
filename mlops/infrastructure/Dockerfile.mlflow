@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# Candidate MLflow image with Postgres driver baked in (INT-08).
+# Status: PROPOSED recipe — dependency resolution UNVERIFIED — BUILD PENDING
+# Do not build during étape 3.12. Do not pull base image in offline sessions.
+#
+# Replaces pip-install-at-container-start in docker-compose.yml when
+# MLFLOW_IMAGE points to a locally built tag, e.g. smartcommerce-mlflow:2.16.2
+
+ARG MLFLOW_BASE=ghcr.io/mlflow/mlflow:v2.16.2
+FROM ${MLFLOW_BASE}
+
+USER root
+RUN pip install --no-cache-dir 'psycopg2-binary==2.9.9'
+
+# Default server command matches Compose intent (override via command if needed).
+EXPOSE 5000
+ENTRYPOINT ["mlflow"]
+CMD ["server", "--host", "0.0.0.0", "--port", "5000"]

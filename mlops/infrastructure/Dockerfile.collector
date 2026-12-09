@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# Lightweight streaming-health collector image (INT-09).
+# Status: PROPOSED recipe — BUILD PENDING — do not build in étape 3.12.
+#
+# Mounts the repo read-only and runs:
+#   python -m mlops.monitoring.collector ...
+# Does not launch Spark. Does not scan Delta on a short interval by default.
+
+ARG PYTHON_IMAGE=python:3.11-slim
+FROM ${PYTHON_IMAGE}
+
+WORKDIR /opt/smartcommerce
+RUN pip install --no-cache-dir 'psycopg[binary]==3.2.3'
+ENV PYTHONPATH=/opt/smartcommerce
+ENV PYTHONUNBUFFERED=1
+
+# Default: one-shot dry observation planning (publish disabled).
+CMD ["python", "-m", "mlops.monitoring.collector", "--interval-seconds", "60", "--max-iterations", "1", "--timeout-seconds", "10"]

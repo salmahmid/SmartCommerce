@@ -1,0 +1,136 @@
+{
+  "threats": [
+    {
+      "id": "T01",
+      "asset": "secrets/.env",
+      "scenario": "Committed or shared .env credentials",
+      "impact": "high",
+      "likelihood": "medium",
+      "existing": ".gitignore blocks .env; examples use CHANGE_ME",
+      "proposed": "secret manager / sealed local vault for demo machines",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T02",
+      "asset": "lake.* customer_id",
+      "scenario": "Unauthorized read of Delta / Kafka payloads with Customer ID",
+      "impact": "high",
+      "likelihood": "medium",
+      "existing": "WSL local paths; no public exposure by default",
+      "proposed": "filesystem ACLs; BI reader roles without raw/customer columns",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T03",
+      "asset": "postgres/kafka ports",
+      "scenario": "Services bound beyond localhost",
+      "impact": "high",
+      "likelihood": "low",
+      "existing": "Compose HOST_BIND=127.0.0.1 proposed",
+      "proposed": "verify bind on every machine; no internet exposure",
+      "owner": "amal",
+      "status": "STATIC_VALIDATED"
+    },
+    {
+      "id": "T04",
+      "asset": "kafka-connect",
+      "scenario": "Compromised JDBC connector exfiltrates source DB",
+      "impact": "high",
+      "likelihood": "low",
+      "existing": "isolated credentials in env; read-mostly source intent",
+      "proposed": "least-privilege DB user for Connect; no config GET in collectors",
+      "owner": "salma",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T05",
+      "asset": "superset/grafana SQL",
+      "scenario": "SQL injection / over-privileged BI user",
+      "impact": "high",
+      "likelihood": "medium",
+      "existing": "parameterized publishers; proposed reader roles",
+      "proposed": "apply proposed_roles.sql after collective validation",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T06",
+      "asset": "airflow bash tasks",
+      "scenario": "Command injection via unsanitized params",
+      "impact": "high",
+      "likelihood": "low",
+      "existing": "task_commands path checks; enum params on DAG",
+      "proposed": "runtime parse tests; no shell interpolation of secrets",
+      "owner": "amal",
+      "status": "UNIT_TESTED"
+    },
+    {
+      "id": "T07",
+      "asset": "logs",
+      "scenario": "Customer identifiers or secrets in logs",
+      "impact": "medium",
+      "likelihood": "medium",
+      "existing": "BI db redacts password; catalog forbids sample IDs",
+      "proposed": "log review checklist before demos",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T08",
+      "asset": "silver/gold",
+      "scenario": "Concurrent overwrite / mixed run_id publication",
+      "impact": "medium",
+      "likelihood": "medium",
+      "existing": "Airflow max_active_runs=1; BI unique keys; exclusive ML dirs",
+      "proposed": "publication_registry for run completeness",
+      "owner": "collective",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T09",
+      "asset": "ml artefacts",
+      "scenario": "Tampering with predictions / metrics.json",
+      "impact": "medium",
+      "likelihood": "low",
+      "existing": "dry-run validation hashes/structure checks in tracking",
+      "proposed": "checksum manifest in governance catalog for demo runs",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T10",
+      "asset": "volumes/checkpoints",
+      "scenario": "Accidental docker compose down -v or disk full",
+      "impact": "high",
+      "likelihood": "medium",
+      "existing": "docs forbid down -v; storage checks in sessions",
+      "proposed": "backup policy for demo day; WSL disk quota watch",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T11",
+      "asset": "dependencies/images",
+      "scenario": "Vulnerable container tags / pip packages",
+      "impact": "medium",
+      "likelihood": "medium",
+      "existing": "pinned tags in Compose (no latest for stack)",
+      "proposed": "periodic CVE review — not executed this session",
+      "owner": "amal",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "T12",
+      "asset": "grafana/superset",
+      "scenario": "Dashboards expose public.raw or customer-level data",
+      "impact": "high",
+      "likelihood": "low",
+      "existing": "datasets target aggregates; access matrix forbids raw",
+      "proposed": "enforce reader grants without raw; UI review",
+      "owner": "amal",
+      "status": "PROPOSED"
+    }
+  ]
+}

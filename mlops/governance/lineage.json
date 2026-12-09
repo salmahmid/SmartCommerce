@@ -1,0 +1,280 @@
+{
+  "schema_version": "smartcommerce_lineage_v1",
+  "notes": [
+    "relation_kind=transformation vs orchestration",
+    "Airflow does not transform data rows",
+    "Lambda historical lake and isolated demo scenario are distinct evidence sets"
+  ],
+  "edges": [
+    {
+      "source_asset_id": "src.online_retail_ii_xlsx",
+      "target_asset_id": "lake.bronze_batch",
+      "transformation": "batch_ingest",
+      "responsible_member": "salma",
+      "implementation_reference": "scripts/02_bronze_batch.sh",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "src.postgres_public_raw",
+      "target_asset_id": "src.kafka_topic_transactions_raw",
+      "transformation": "jdbc_source_connect",
+      "responsible_member": "salma",
+      "implementation_reference": "data_engineering/ops/kafka_connect/jdbc_source.local.template.json",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "src.kafka_topic_transactions_raw",
+      "target_asset_id": "lake.bronze_stream",
+      "transformation": "spark_structured_streaming_availableNow",
+      "responsible_member": "salma",
+      "implementation_reference": "data_engineering/streaming/ingest_kafka.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.bronze_batch",
+      "target_asset_id": "lake.silver_accepted",
+      "transformation": "reconcile_and_validate",
+      "responsible_member": "salma",
+      "implementation_reference": "data_engineering/silver/build_silver.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.bronze_stream",
+      "target_asset_id": "lake.silver_accepted",
+      "transformation": "reconcile_and_validate",
+      "responsible_member": "salma",
+      "implementation_reference": "data_engineering/silver/build_silver.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.bronze_batch",
+      "target_asset_id": "lake.silver_quarantine",
+      "transformation": "structural_quarantine",
+      "responsible_member": "salma",
+      "implementation_reference": "docs/DATA_CONTRACT.md",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.bronze_stream",
+      "target_asset_id": "lake.silver_quarantine",
+      "transformation": "structural_quarantine",
+      "responsible_member": "salma",
+      "implementation_reference": "docs/DATA_CONTRACT.md",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.silver_accepted",
+      "target_asset_id": "lake.gold_fact_order_line",
+      "transformation": "publish_gold_interface",
+      "responsible_member": "salma",
+      "implementation_reference": "scripts/06_gold.sh",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.gold_fact_order_line",
+      "target_asset_id": "analytics.cube",
+      "transformation": "spark_cube_kpis",
+      "responsible_member": "soumia",
+      "implementation_reference": "analytics_ml/kpis.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.gold_fact_order_line",
+      "target_asset_id": "ml.pred.seasonal_lag_7",
+      "transformation": "benchmark_forecast",
+      "responsible_member": "soumia",
+      "implementation_reference": "analytics_ml/forecast.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.gold_fact_order_line",
+      "target_asset_id": "ml.pred.linear_regression",
+      "transformation": "benchmark_forecast",
+      "responsible_member": "soumia",
+      "implementation_reference": "analytics_ml/forecast.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.gold_fact_order_line",
+      "target_asset_id": "ml.pred.random_forest",
+      "transformation": "benchmark_forecast",
+      "responsible_member": "soumia",
+      "implementation_reference": "analytics_ml/forecast.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "lake.gold_fact_order_line",
+      "target_asset_id": "ml.metrics_json",
+      "transformation": "evaluate_and_select",
+      "responsible_member": "soumia",
+      "implementation_reference": "analytics_ml/forecast.py",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.metrics_json",
+      "target_asset_id": "ml.final_model",
+      "transformation": "retrain_selected_on_eligible_dates",
+      "responsible_member": "soumia",
+      "implementation_reference": "docs/ANALYTICS_ML_OUTPUT_CONTRACT.md",
+      "validation_status": "TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.final_model",
+      "target_asset_id": "bi.next_day_forecast",
+      "transformation": "publish_next_day",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/publish_to_postgres.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "analytics.cube",
+      "target_asset_id": "bi.sales_cube",
+      "transformation": "publish_cube",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/publish_to_postgres.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.pred.seasonal_lag_7",
+      "target_asset_id": "bi.ml_predictions",
+      "transformation": "publish_benchmark_predictions",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/publish_to_postgres.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.pred.linear_regression",
+      "target_asset_id": "bi.ml_predictions",
+      "transformation": "publish_benchmark_predictions",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/publish_to_postgres.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.pred.random_forest",
+      "target_asset_id": "bi.ml_predictions",
+      "transformation": "publish_benchmark_predictions",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/publish_to_postgres.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "bi.sales_cube",
+      "target_asset_id": "bi.view.sales_global",
+      "transformation": "sql_view_level_7",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/bi/init.sql",
+      "validation_status": "IMPLEMENTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "bi.sales_cube",
+      "target_asset_id": "superset.dashboard.sales_performance",
+      "transformation": "bi_dashboard_consume",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/superset/",
+      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "bi.ml_predictions",
+      "target_asset_id": "superset.dashboard.sales_forecasting",
+      "transformation": "bi_dashboard_consume",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/superset/",
+      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "bi.next_day_forecast",
+      "target_asset_id": "superset.dashboard.sales_forecasting",
+      "transformation": "bi_dashboard_consume",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/superset/",
+      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.metrics_json",
+      "target_asset_id": "mlflow.experiment.smartcommerce",
+      "transformation": "track_logical_runs",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/mlflow/track_experiment.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ml.final_model",
+      "target_asset_id": "mlflow.experiment.smartcommerce",
+      "transformation": "track_logical_runs",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/mlflow/track_experiment.py",
+      "validation_status": "DRY_RUN_VALIDATED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ops.pipeline_metrics",
+      "target_asset_id": "grafana.dashboard.pipeline_quality",
+      "transformation": "ops_dashboard_consume",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/monitoring/grafana/",
+      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ops.collector.streaming_health",
+      "target_asset_id": "ops.streaming_health",
+      "transformation": "collect_publish_health",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/monitoring/collect_streaming_health.py",
+      "validation_status": "UNIT_TESTED",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "ops.streaming_health",
+      "target_asset_id": "grafana.dashboard.streaming_ops",
+      "transformation": "ops_dashboard_consume",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/monitoring/grafana/",
+      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "relation_kind": "transformation"
+    },
+    {
+      "source_asset_id": "orch.airflow.dag.smartcommerce_e2e",
+      "target_asset_id": "lake.bronze_batch",
+      "transformation": "orchestrates_task",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/airflow/dags/smartcommerce_e2e.py",
+      "validation_status": "UNIT_TESTED",
+      "relation_kind": "orchestration"
+    },
+    {
+      "source_asset_id": "orch.airflow.dag.smartcommerce_e2e",
+      "target_asset_id": "analytics.cube",
+      "transformation": "orchestrates_task",
+      "responsible_member": "amal",
+      "implementation_reference": "mlops/airflow/dags/smartcommerce_e2e.py",
+      "validation_status": "UNIT_TESTED",
+      "relation_kind": "orchestration"
+    }
+  ]
+}

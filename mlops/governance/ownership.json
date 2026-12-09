@@ -1,0 +1,34 @@
+{
+  "schema_version": "smartcommerce_ownership_v1",
+  "members": {
+    "salma": {
+      "role": "Data Engineering",
+      "scope": "sources, ingestion, Bronze, Silver, Gold, quality"
+    },
+    "soumia": {
+      "role": "Analytics & Machine Learning",
+      "scope": "cube, features, benchmark, final model"
+    },
+    "amal": {
+      "role": "MLOps, BI & Governance",
+      "scope": "Compose, Airflow, MLflow, Superset, Grafana, catalog, security"
+    }
+  },
+  "asset_owners": {
+    "src.*": "salma",
+    "lake.*": "salma",
+    "analytics.*": "soumia",
+    "ml.*": "soumia",
+    "bi.*": "amal",
+    "ops.*": "amal",
+    "gov.*": "amal",
+    "orch.*": "amal"
+  },
+  "collective_validation_required": [
+    "Common contracts under docs/",
+    "Shared Compose image pins",
+    "PostgreSQL role grants",
+    "Spark lag instrumentation for monitoring",
+    "Retention destruction procedures on Delta"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "_status": "template for root Compose connector init — passwords are injected at runtime",
+  "_topic": "smartcommerce.transactions.raw",
+  "name": "smartcommerce-transactions-raw",
+  "config": {
+    "connector.class": "io.confluent.connect.jdbc.JdbcSourceConnector",
+    "tasks.max": "1",
+    "connection.url": "__JDBC_URL__",
+    "connection.user": "__JDBC_USER__",
+    "connection.password": "__JDBC_PASSWORD__",
+    "mode": "incrementing",
+    "incrementing.column.name": "event_seq",
+    "schema.pattern": "public",
+    "table.whitelist": "raw",
+    "topic.prefix": "smartcommerce.transactions.",
+    "poll.interval.ms": "1000",
+    "validate.non.null": "false",
+    "numeric.mapping": "best_fit",
+    "quote.sql.identifiers": "always",
+    "db.timezone": "UTC",
+    "transforms": "route",
+    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.route.regex": ".*",
+    "transforms.route.replacement": "smartcommerce.transactions.raw"
+  }
+}

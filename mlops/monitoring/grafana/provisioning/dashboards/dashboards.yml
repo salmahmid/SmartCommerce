@@ -1,0 +1,18 @@
+# Grafana dashboard provider for SmartCommerce monitoring dashboards.
+# Status: IMPLEMENTED (file) — PROVISIONING VALIDATION PENDING on Grafana 11.2.0
+# Mount this directory into the Grafana container alongside (not replacing)
+# the shared datasource provisioning under mlops/infrastructure/grafana/.
+apiVersion: 1
+
+providers:
+  - name: smartcommerce-monitoring
+    orgId: 1
+    folder: SmartCommerce
+    folderUid: smartcommerce
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards/smartcommerce
+      foldersFromFilesStructure: false

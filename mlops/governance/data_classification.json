@@ -1,0 +1,37 @@
+{
+  "schema_version": "smartcommerce_classification_v1",
+  "categories": {
+    "PUBLIC": "Non-sensitive academic metadata, aggregate published KPIs without identifiers.",
+    "INTERNAL": "Team operational artefacts, aggregate metrics, technical lineage.",
+    "CONFIDENTIAL": "Transaction-level lakehouse rows and Kafka payloads that may include customer identifiers or invoice identifiers. Restricted to pipeline workers.",
+    "RESTRICTED": "Secrets, credentials, private keys, admin passwords — never in catalog values."
+  },
+  "notes": [
+    "UCI Online Retail II being a public research dataset does not prove Customer ID is anonymous.",
+    "Customer ID / customer_id treated as potentially pseudonymous / indirectly identifying until proven otherwise.",
+    "source_row_id is a technical reconciliation key, not an anonymization of customers.",
+    "No real Customer ID values are stored in this catalog."
+  ],
+  "field_rules": [
+    {
+      "pattern": "Customer ID|customer_id",
+      "classification": "CONFIDENTIAL",
+      "contains_personal_data": true
+    },
+    {
+      "pattern": "invoice",
+      "classification": "CONFIDENTIAL",
+      "contains_personal_data": false
+    },
+    {
+      "pattern": "password|secret|fernet|token",
+      "classification": "RESTRICTED",
+      "contains_personal_data": false
+    },
+    {
+      "pattern": "gross_sales_amount|pipeline_metrics",
+      "classification": "INTERNAL",
+      "contains_personal_data": false
+    }
+  ]
+}

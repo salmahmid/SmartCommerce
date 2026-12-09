@@ -1,0 +1,84 @@
+# syntax=docker/dockerfile:1
+# SmartCommerce Airflow worker image with Python 3.11 + Java 17 + Spark stack.
+# Status: PROPOSED recipe — BUILD PENDING — do not build during étape 3.12.
+#
+# INT-02/03 notes:
+# - Host bind of ./ -> /opt/smartcommerce MUST NOT overwrite the built venv.
+#   Therefore the Spark/BI venv lives OUTSIDE the mount at /opt/sc-runtime/.venv.
+# - Official Airflow image Python remains for webserver/scheduler imports.
+# - Dual-env strategy: Airflow system site-packages + /opt/sc-runtime/.venv for
+#   Spark/GX/BI (limits constraint clashes). Conflict resolution is BUILD PENDING.
+# - Do not mount the host WSL .venv into the container.
+#
+# Base: apache/airflow:2.9.2-python3.11 (PROPOSED, not collectively approved)
+# Spark/Delta/GX pins: data_engineering/requirements-spark.txt (TESTED locally)
+
+ARG AIRFLOW_IMAGE=apache/airflow:2.9.2-python3.11
+FROM ${AIRFLOW_IMAGE}
+
+USER root
+
+# Java 17 for PySpark (package name differs slightly by distro arch).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        openjdk-17-jre-headless \
+        curl \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && ARCH_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" \
+    && ln -sfn "$ARCH_HOME" /usr/lib/jvm/java-17-openjdk
+
+# Stable JAVA_HOME via symlink created above (amd64/arm64 package paths differ).
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+
+# Project root inside the container (Compose bind-mounts the repo here).
+ENV SMARTCOMMERCE_ROOT=/opt/smartcommerce
+WORKDIR /opt/smartcommerce
+
+# Venv OUTSIDE the bind-mount tree so `./:/opt/smartcommerce` cannot wipe it.
+ENV SMARTCOMMERCE_VENV=/opt/sc-runtime/.venv
+RUN python -m venv --system-site-packages /opt/sc-runtime/.venv \
+    && /opt/sc-runtime/.venv/bin/pip install --upgrade pip \
+    && mkdir -p /opt/smartcommerce \
+    && printf '%s\n' \
+      '#!/usr/bin/env bash' \
+      'set -euo pipefail' \
+      '# Re-link .venv after bind-mount hides any image-local path under ROOT.' \
+      'if [ ! -e "${SMARTCOMMERCE_ROOT}/.venv" ]; then' \
+      '  ln -sfn "${SMARTCOMMERCE_VENV}" "${SMARTCOMMERCE_ROOT}/.venv"' \
+      'fi' \
+      'exec "$@"' \
+      > /usr/local/bin/smartcommerce-runtime-entrypoint.sh \
+    && chmod +x /usr/local/bin/smartcommerce-runtime-entrypoint.sh
+
+ARG AIRFLOW_VERSION=2.9.2
+ARG PYTHON_VERSION=3.11
+ARG CONSTRAINT_URL="https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
+
+COPY data_engineering/requirements-spark.txt /tmp/requirements-spark.txt
+COPY mlops/infrastructure/requirements-runtime.txt /tmp/requirements-runtime.txt
+
+RUN /opt/sc-runtime/.venv/bin/pip install --no-cache-dir \
+      -c "${CONSTRAINT_URL}" \
+      "apache-airflow==${AIRFLOW_VERSION}" \
+    && /opt/sc-runtime/.venv/bin/pip install --no-cache-dir \
+      -r /tmp/requirements-spark.txt \
+    && /opt/sc-runtime/.venv/bin/pip install --no-cache-dir \
+      -r /tmp/requirements-runtime.txt
+
+ENV PYSPARK_PYTHON=/opt/sc-runtime/.venv/bin/python
+ENV PYSPARK_DRIVER_PYTHON=/opt/sc-runtime/.venv/bin/python
+ENV PATH="/opt/sc-runtime/.venv/bin:${PATH}"
+ENV PYTHONPATH=/opt/smartcommerce
+
+# Airflow runs as airflow user in official images.
+USER airflow
+
+# ENTRYPOINT wrapper is optional at Compose level:
+#   entrypoint: ["/usr/local/bin/smartcommerce-runtime-entrypoint.sh"]
+# so scripts/env.sh still resolves $ROOT/.venv/bin/python via symlink.
+#
+# BUILD PENDING: import smoke (pyspark, delta, great_expectations, psycopg).
+# Multi-arch builds (amd64 + arm64) are also BUILD PENDING.
+# Do not declare this recipe runtime-compatible until build + imports succeed.

@@ -1,0 +1,80 @@
+# SmartCommerce — MLOps Integration Audit (Étape 3.12)
+
+**Author:** Amal · **Date:** 2026-12-09 · **Branch:** `feature/amal-mlops-bi`  
+**Scope:** Static consolidation only — no Docker pull/build/up, no Spark, no live DB.
+
+Status legend used below:
+
+| Status | Meaning |
+| --- | --- |
+| FIXED AND UNIT TESTED | Code + unit tests in this session |
+| STATIC VALIDATED | Compose/config/docs checked without runtime |
+| PROPOSED | Needs collective approval |
+| BUILD PENDING | Image/recipe exists but not built |
+| RUNTIME VALIDATION PENDING | Needs real services |
+| BLOCKED | Cannot complete without external decision or Salma/Soumia change |
+
+## INT-01 … INT-12
+
+| ID | Description | Priority | Cause | Files | Correction | Tests | Status | Collective? | Runtime? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| INT-01 | Historical mode ambiguous if Bronze Streaming Delta exists | P0 | Silver auto-reconciles stream when present | `mlops/orchestration/preflight.py`, tests | Fail-closed preflight; never delete/move/reset | `test_mlops_historical_isolation.py` | FIXED AND UNIT TESTED | No (behaviour Amal-owned) | Yes (full DAG) |
+| INT-02/03 | Airflow/Spark runtime recipe bind-mount wiped venv; JAVA_HOME arch drift | P0 | `.venv` under `/opt/smartcommerce` | `Dockerfile.runtime`, Compose env | Venv at `/opt/sc-runtime/.venv` + symlink helper; dual-env documented | infrastructure + integration | STATIC VALIDATED / BUILD PENDING | Yes (image pin) | Yes (build+import) |
+| INT-04 | Monitoring schema not wired to BI init | P1 | Schema file orphaned | postgres init `03_*`, `monitoring-schema-init` service | Non-destructive apply to **BI** DB only | integration contracts | STATIC VALIDATED | Yes (apply SQL) | Yes |
+| INT-05 | Grafana did not mount monitoring dashboards | P1 | Only infrastructure provisioning mounted | `docker-compose.yml`, dashboard provider | Split mounts: datasources + dashboards JSON | integration + grafana tests | STATIC VALIDATED | No | Yes (Grafana start) |
+| INT-06 | Reader roles vs BI writer / JDBC | P1 | Apps shared writer; proposed SQL gated | `proposed_roles.sql`, `apply_proposed_roles.sh`, profile `governance-roles` | Conditional apply; keep Salma JDBC user | governance + integration | PROPOSED | **Yes** | Yes |
+| INT-07 | Superset bootstrap API unconfirmed | P1 | REST adapter not proven on 4.0.2 | `bootstrap_dashboards.py`, `MANUAL_BOOTSTRAP.md` | Manual UI procedure; adapter stays pending | existing superset tests | PROPOSED / RUNTIME PENDING | Yes | Yes |
+| INT-08 | pip install at every container start | P1 | Lean MLflow/Superset images | `Dockerfile.mlflow`, `Dockerfile.superset`, entrypoints | Bake driver in recipe; pip opt-in flags | integration | STATIC FIXED / BUILD PENDING | Yes | Yes |
+| INT-09 | Collector not in Compose | P2 | Module-only | `streaming-health-collector` profile `collector` | Optional service; no Spark; interval ≥60s default | integration | STATIC VALIDATED / BUILD PENDING | Yes (enable profile) | Yes |
+| INT-10 | Concurrency / resume | P1 | Parallel runs risk exclusive dirs | DAG flags already 1/1; `run_lock.py` | Advisory lock + docs; never auto-delete runs | `test_mlops_run_lock.py` | FIXED AND UNIT TESTED | No | Yes (multi-worker) |
+| INT-11 | Versions / security | P1 | Pins are PROPOSED | `versions.md` | Document risks; no silent upgrades; no CVE claim | n/a | PROPOSED | **Yes** | Scan pending |
+| INT-12 | Git inventory before save | P2 | Large uncommitted MLOps tree | audit section below | Inventory + commit split proposal only | n/a | STATIC VALIDATED | Yes (commit plan) | n/a |
+
+## Architecture notes after consolidation
+
+- Profiles: `streaming`, `orchestration`, `mlops`, `bi`, `monitoring`, `collector`, `governance-roles`
+- Shared `postgres` always on; BI monitoring schema via init + oneshot
+- Grafana mounts real JSON dashboards (`sc-pipeline-quality`, `sc-streaming-ops`) with datasource UID `smartcommerce-bi`
+- Airflow/Spark: dual Python env strategy — Airflow image Python + `/opt/sc-runtime/.venv` for Spark/GX/BI
+- MLflow/Superset: prefer baked images; `*_ALLOW_PIP_AT_START=true` bridge only
+
+## Git inventory (INT-12) — do not commit in this session
+
+**Candidate adds (MLOps + Amal docs/tests):**
+
+- `mlops/**` (all Amal modules)
+- `docker-compose.yml`, `.env.example`
+- `docs/MLOPS_*.md`, `docs/MLOPS_INTEGRATION_AUDIT.md`, `docs/MLOPS_RUNTIME_CHECKLIST.md`
+- `tests/test_mlops_*.py`
+
+**Must remain untracked / ignored:**
+
+- `.env`, secrets, private keys
+- `data/**` Delta/Parquet/checkpoints, `data/tmp/**` run dirs (except empty placeholders if any)
+- `.venv/`, `__pycache__/`, `.pytest_cache/`
+- model binaries, large logs, personal notes
+
+**Proposed commit split (future):**
+
+1. Infrastructure Compose + env example + Dockerfiles recipes  
+2. Orchestration / Airflow DAG + preflight/lock  
+3. BI + monitoring publish  
+4. MLflow tracking helpers  
+5. Superset specs + Grafana dashboards  
+6. Governance catalog  
+7. Tests + audit/checklist docs  
+
+## Decisions requiring collective validation
+
+1. Airflow 2.9.2 / MLflow 2.16.2 / Superset 4.0.2 / Grafana 11.2.0 pins  
+2. Applying `streaming_health` schema and proposed reader roles on shared Postgres  
+3. Switching Grafana/Superset to dedicated reader identities  
+4. Building and adopting `Dockerfile.runtime` / `.mlflow` / `.superset` / `.collector`  
+5. Enabling `collector` profile in demos  
+
+## Explicit non-claims
+
+- Dashboards are **not** declared live-provisioned (Grafana never started).  
+- Runtime image is **not** declared compatible (build/import pending).  
+- Versions are **not** declared secure (no scan).  
+- Concurrency is **not** impossible outside the advisory lock.

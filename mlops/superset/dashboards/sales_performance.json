@@ -1,0 +1,297 @@
+{
+  "format": "smartcommerce_superset_manifest_v1",
+  "not_official_superset_export": true,
+  "dashboard_id": "sales_performance",
+  "title": "SmartCommerce \u2014 Sales Performance",
+  "description": "Commercial KPIs from a single BI run_id and dedicated cube levels.",
+  "charts": [
+    {
+      "chart_id": "sp_kpi_gross_sales",
+      "title": "Proposed gross sales (GBP)",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "gross_sales_amount"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Global grain only; filters other than run_id must not recompute this card.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_sales_invoices",
+      "title": "Sales invoice count",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "sales_invoice_count"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Non-additive distinct count at global grain.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_customers",
+      "title": "Identified customers",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "identified_customer_count"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Non-additive.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_avg_basket",
+      "title": "Average sales invoice (GBP)",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "average_sales_invoice_amount"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Do not average monthly baskets.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_lines",
+      "title": "Total lines",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "line_count"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Global line_count.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_signed_amount",
+      "title": "Signed transaction amount (PROPOSED)",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "signed_line_amount"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Never label as validated net CA.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_kpi_signed_qty",
+      "title": "Signed quantity",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "signed_quantity"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Global signed quantity.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_monthly_gross",
+      "title": "Monthly proposed gross sales",
+      "dataset_id": "sc_sales_monthly",
+      "viz_type": "echarts_timeseries_line",
+      "metrics": [
+        "gross_sales_amount"
+      ],
+      "dimensions": [
+        "invoice_month"
+      ],
+      "filters_scope": [
+        "run_id",
+        "invoice_month"
+      ],
+      "notes": "Level 3 only.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_monthly_lines",
+      "title": "Monthly line count",
+      "dataset_id": "sc_sales_monthly",
+      "viz_type": "echarts_timeseries_line",
+      "metrics": [
+        "line_count"
+      ],
+      "dimensions": [
+        "invoice_month"
+      ],
+      "filters_scope": [
+        "run_id",
+        "invoice_month"
+      ],
+      "notes": "Level 3 only.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_top_countries",
+      "title": "Top 10 countries by proposed gross sales",
+      "dataset_id": "sc_sales_by_country",
+      "viz_type": "bar",
+      "metrics": [
+        "gross_sales_amount"
+      ],
+      "dimensions": [
+        "country"
+      ],
+      "filters_scope": [
+        "run_id",
+        "country"
+      ],
+      "notes": "Sort desc, limit 10 in chart params (PROPOSED).",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_category_mix",
+      "title": "Lines by category",
+      "dataset_id": "sc_sales_by_category",
+      "viz_type": "pie",
+      "metrics": [
+        "line_count"
+      ],
+      "dimensions": [
+        "line_category"
+      ],
+      "filters_scope": [
+        "run_id",
+        "line_category"
+      ],
+      "notes": "Level 6 only.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_country_table",
+      "title": "Country performance table",
+      "dataset_id": "sc_sales_by_country",
+      "viz_type": "table",
+      "metrics": [
+        "gross_sales_amount",
+        "signed_line_amount",
+        "line_count",
+        "sales_invoice_count",
+        "identified_customer_count"
+      ],
+      "dimensions": [
+        "country"
+      ],
+      "filters_scope": [
+        "run_id",
+        "country"
+      ],
+      "notes": "Do not sum distinct columns across filtered countries for a fake global.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sp_month_country",
+      "title": "Monthly performance by country",
+      "dataset_id": "sc_sales_month_country",
+      "viz_type": "table",
+      "metrics": [
+        "gross_sales_amount",
+        "line_count",
+        "sales_invoice_count"
+      ],
+      "dimensions": [
+        "invoice_month",
+        "country"
+      ],
+      "filters_scope": [
+        "run_id",
+        "invoice_month",
+        "country"
+      ],
+      "notes": "Level 1 grain.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "sc_sales_global",
+      "sql_file": "sales_global.sql",
+      "grouping_level": 7,
+      "allowed_filters": [
+        "run_id"
+      ],
+      "forbidden_filters": [
+        "invoice_month",
+        "country",
+        "line_category"
+      ]
+    },
+    {
+      "dataset_id": "sc_sales_monthly",
+      "sql_file": "sales_monthly.sql",
+      "grouping_level": 3,
+      "allowed_filters": [
+        "run_id",
+        "invoice_month"
+      ],
+      "forbidden_filters": [
+        "country",
+        "line_category"
+      ]
+    },
+    {
+      "dataset_id": "sc_sales_by_country",
+      "sql_file": "sales_by_country.sql",
+      "grouping_level": 5,
+      "allowed_filters": [
+        "run_id",
+        "country"
+      ],
+      "forbidden_filters": [
+        "invoice_month",
+        "line_category"
+      ]
+    },
+    {
+      "dataset_id": "sc_sales_by_category",
+      "sql_file": "sales_by_category.sql",
+      "grouping_level": 6,
+      "allowed_filters": [
+        "run_id",
+        "line_category"
+      ],
+      "forbidden_filters": [
+        "invoice_month",
+        "country"
+      ]
+    },
+    {
+      "dataset_id": "sc_sales_month_country",
+      "sql_file": "sales_month_country.sql",
+      "grouping_level": 1,
+      "allowed_filters": [
+        "run_id",
+        "invoice_month",
+        "country"
+      ],
+      "forbidden_filters": [
+        "line_category"
+      ]
+    }
+  ]
+}

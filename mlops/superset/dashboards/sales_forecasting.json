@@ -1,0 +1,134 @@
+{
+  "format": "smartcommerce_superset_manifest_v1",
+  "not_official_superset_export": true,
+  "dashboard_id": "sales_forecasting",
+  "title": "SmartCommerce \u2014 Sales Forecasting",
+  "description": "Benchmark test predictions vs final next-day forecast row.",
+  "charts": [
+    {
+      "chart_id": "sf_actual_vs_pred",
+      "title": "Daily actual vs predicted (test)",
+      "dataset_id": "sc_ml_predictions",
+      "viz_type": "echarts_timeseries_line",
+      "metrics": [
+        "actual",
+        "prediction"
+      ],
+      "dimensions": [
+        "target_date",
+        "model_name"
+      ],
+      "filters_scope": [
+        "run_id",
+        "model_name"
+      ],
+      "notes": "Benchmark test series only.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sf_model_comparison",
+      "title": "Benchmark model comparison (test metrics)",
+      "dataset_id": "sc_ml_benchmark_metrics",
+      "viz_type": "table",
+      "metrics": [
+        "mae",
+        "rmse",
+        "r2",
+        "wape",
+        "scored_rows"
+      ],
+      "dimensions": [
+        "model_name"
+      ],
+      "filters_scope": [
+        "run_id",
+        "model_name"
+      ],
+      "notes": "Recalculated from predictions; WAPE stored as ratio, display as %.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sf_absolute_errors",
+      "title": "Absolute errors over test dates",
+      "dataset_id": "sc_ml_predictions",
+      "viz_type": "echarts_timeseries_line",
+      "metrics": [
+        "absolute_error"
+      ],
+      "dimensions": [
+        "target_date",
+        "model_name"
+      ],
+      "filters_scope": [
+        "run_id",
+        "model_name"
+      ],
+      "notes": "NULL prediction => NULL absolute_error.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sf_next_day",
+      "title": "Final model next-day forecast",
+      "dataset_id": "sc_next_day_forecast",
+      "viz_type": "table",
+      "metrics": [
+        "prediction"
+      ],
+      "dimensions": [
+        "model_name",
+        "target_date"
+      ],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "Historical target_date from bi.next_day_forecast.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    },
+    {
+      "chart_id": "sf_selected_model",
+      "title": "Selected model (validation MAE)",
+      "dataset_id": "sc_next_day_forecast",
+      "viz_type": "big_number_total",
+      "metrics": [
+        "model_name"
+      ],
+      "dimensions": [],
+      "filters_scope": [
+        "run_id"
+      ],
+      "notes": "model_name on next_day_forecast equals selected_by_validation_mae from publish.",
+      "params_status": "PROPOSED \u2014 SUPERSET IMPORT VALIDATION PENDING"
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "sc_ml_predictions",
+      "sql_file": "ml_predictions.sql",
+      "grouping_level": null,
+      "allowed_filters": [
+        "run_id",
+        "model_name"
+      ],
+      "forbidden_filters": []
+    },
+    {
+      "dataset_id": "sc_ml_benchmark_metrics",
+      "sql_file": "ml_benchmark_metrics.sql",
+      "grouping_level": null,
+      "allowed_filters": [
+        "run_id",
+        "model_name"
+      ],
+      "forbidden_filters": []
+    },
+    {
+      "dataset_id": "sc_next_day_forecast",
+      "sql_file": "next_day_forecast.sql",
+      "grouping_level": null,
+      "allowed_filters": [
+        "run_id"
+      ],
+      "forbidden_filters": []
+    }
+  ]
+}

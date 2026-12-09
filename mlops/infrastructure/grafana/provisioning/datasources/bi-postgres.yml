@@ -1,0 +1,19 @@
+# Minimal Grafana datasource toward the BI database (PROPOSED).
+# Dashboards métier are out of scope for étape 3.8.
+# Password comes from container env (POSTGRES_BI_PASSWORD); never hard-code secrets.
+apiVersion: 1
+datasources:
+  - name: SmartCommerce BI
+    type: postgres
+    access: proxy
+    uid: smartcommerce-bi
+    url: postgres:5432
+    database: $POSTGRES_BI_DB
+    user: $POSTGRES_BI_USER
+    isDefault: true
+    editable: false
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: $POSTGRES_BI_PASSWORD

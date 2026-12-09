@@ -1,0 +1,114 @@
+{
+  "format": "smartcommerce_superset_manifest_v1",
+  "not_official_superset_export": true,
+  "charts": [
+    {
+      "chart_id": "sp_kpi_gross_sales",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_sales_invoices",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_customers",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_avg_basket",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_lines",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_signed_amount",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_kpi_signed_qty",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_global",
+      "viz_type": "big_number_total"
+    },
+    {
+      "chart_id": "sp_monthly_gross",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_monthly",
+      "viz_type": "echarts_timeseries_line"
+    },
+    {
+      "chart_id": "sp_monthly_lines",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_monthly",
+      "viz_type": "echarts_timeseries_line"
+    },
+    {
+      "chart_id": "sp_top_countries",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_by_country",
+      "viz_type": "bar"
+    },
+    {
+      "chart_id": "sp_category_mix",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_by_category",
+      "viz_type": "pie"
+    },
+    {
+      "chart_id": "sp_country_table",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_by_country",
+      "viz_type": "table"
+    },
+    {
+      "chart_id": "sp_month_country",
+      "dashboard_id": "sales_performance",
+      "dataset_id": "sc_sales_month_country",
+      "viz_type": "table"
+    },
+    {
+      "chart_id": "sf_actual_vs_pred",
+      "dashboard_id": "sales_forecasting",
+      "dataset_id": "sc_ml_predictions",
+      "viz_type": "echarts_timeseries_line"
+    },
+    {
+      "chart_id": "sf_model_comparison",
+      "dashboard_id": "sales_forecasting",
+      "dataset_id": "sc_ml_benchmark_metrics",
+      "viz_type": "table"
+    },
+    {
+      "chart_id": "sf_absolute_errors",
+      "dashboard_id": "sales_forecasting",
+      "dataset_id": "sc_ml_predictions",
+      "viz_type": "echarts_timeseries_line"
+    },
+    {
+      "chart_id": "sf_next_day",
+      "dashboard_id": "sales_forecasting",
+      "dataset_id": "sc_next_day_forecast",
+      "viz_type": "table"
+    },
+    {
+      "chart_id": "sf_selected_model",
+      "dashboard_id": "sales_forecasting",
+      "dataset_id": "sc_next_day_forecast",
+      "viz_type": "big_number_total"
+    }
+  ]
+}
