@@ -1,11 +1,10 @@
 # SmartCommerce — MLOps deployment guide
 
-**Status:** IMPLEMENTED (Compose + docs) · STATIC VALIDATED · UNIT TESTED · BUILD PENDING · RUNTIME VALIDATION PENDING  
+**Status:** IMPLEMENTED (Compose + docs) · STATIC VALIDATED · UNIT TESTED · MLflow 3.18.1 RUNTIME VALIDATED (Amal 2026-12-09) · Airflow/Superset/Grafana still BUILD/RUNTIME PENDING
 **Étape 3.14:** FIX-01 runtime Python isolation (no host `.venv` symlink); FIX-02 DAG-scoped persist lock; FIX-03 collector modes; FIX-04 Grafana 60s refresh.
+**Étape 3.18.B:** Collective pin MLflow server + `mlflow-skinny` **3.18.1**; custom image `smartcommerce-mlflow:3.18.1` with `psycopg[binary]==3.2.3`; artifact proxy enabled; four historical runs published.
 
 This document describes the **shared** root stack (`name: smartcommerce`). It does **not** replace Salma’s isolated Compose under `data_engineering/ops/local/` (`smartcommerce-salma-stream`).
-
-No service was started, pulled, or built while writing this guide.
 
 ---
 
@@ -57,15 +56,15 @@ Init scripts under `/docker-entrypoint-initdb.d/` run **only** on an empty data 
 | `airflow-init` | orchestration | `apache/airflow:2.9.2-python3.11` | — | PROPOSED |
 | `airflow-scheduler` | orchestration | same | — | PROPOSED |
 | `airflow-webserver` | orchestration | same | 8080 | PROPOSED |
-| `mlflow` | mlops | `ghcr.io/mlflow/mlflow:v2.16.2` | 5000 | PROPOSED |
+| `mlflow` | mlops | `smartcommerce-mlflow:3.18.1` (base `v3.18.1`) | 5000 | COLLECTIVE PIN 2026-12-09 |
 | `bi-schema-init` | bi | `postgres:16-alpine` | — | IMPLEMENTED |
 | `monitoring-schema-init` | bi, monitoring, collector | `postgres:16-alpine` | — | IMPLEMENTED (SQL apply pending collective) |
 | `proposed-roles-init` | governance-roles | `postgres:16-alpine` | — | PROPOSED (gated) |
 | `streaming-health-collector` | collector | `smartcommerce-collector:3.11` | — | BUILD PENDING |
-| `superset` | bi | `apache/superset:4.0.2` | 8088 | PROPOSED |
-| `grafana` | monitoring | `grafana/grafana:11.2.0` | 3000 | PROPOSED |
+| `superset` | bi | `smartcommerce-superset:4.1.2` | 8088 | COLLECTIVE PIN / RUNTIME (D-010) |
+| `grafana` | monitoring | `grafana/grafana:12.4.17` | 3000 | COLLECTIVE PIN / RUNTIME (D-011) |
 
-See `mlops/infrastructure/versions.md` for sources. **No PROPOSED tag is collectively approved.**
+See `mlops/infrastructure/versions.md` for sources. **MLflow 3.18.1 is collectively approved (D-009).** Other PROPOSED tags (Airflow/Superset/Grafana) are not.
 
 Coexistence note: Salma’s Connect image may contain both `postgresql-42.4.3.jar` (base) and `postgresql-42.7.4.jar` (added). Dockerfile left untouched.
 
@@ -263,21 +262,34 @@ docker compose --profile streaming down    # keep volumes
 
 ## 15. Runtime tests still required
 
-- Postgres multi-DB init on fresh volume
+- Postgres multi-DB init on fresh volume — **partially done** (Amal hybrid: Postgres healthy; BI + MLflow DBs in use)
 - JDBC connector RUNNING + row flow
 - Airflow DAG parse + one dry-run path
-- MLflow tracking live
+- MLflow tracking live — **done** (Amal 2026-12-09: experiment `smartcommerce-sales-forecast`, four runs, idempotence + restart persistence)
 - Superset DB upgrade + login
 - Grafana datasource query
 - AMD64 (Amal/Soumia) and ARM64 (Salma) smoke
+
+### MLflow start (validated)
+
+```bash
+export MLFLOW_IMAGE=smartcommerce-mlflow:3.18.1
+docker compose --profile mlops up -d \
+  --no-deps --no-recreate --no-build --pull never mlflow
+export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
+# client: mlflow-skinny==3.18.1 in smartcommerce-mlops-publish venv
+```
+
+UI: `http://localhost:5000` (loopback). Observed RAM on Amal WSL: MLflow ~2.4–2.5 GiB after schema init — plan headroom before starting other heavy services.
 
 ---
 
 ## 16. Known limits
 
-- Airflow 2.9.2 / MLflow 2.16.2 / Superset 4.0.2 / Grafana 11.2.0 are **PROPOSED**
+- Airflow 2.9.2 / Superset 4.0.2 / Grafana 11.2.0 remain **PROPOSED**; MLflow **3.18.1** is a collective pin **and** runtime-validated on Amal (2026-12-09)
 - Runtime Spark image not built
 - Superset/Grafana **without** business dashboards
 - Historical DAG mode does **not** isolate existing `bronze/retail_stream` from Silver
-- `psycopg` / `mlflow` / `airflow` absent from current host venv
+- Publish venv has `psycopg` + `mlflow-skinny`; Spark `.venv` unchanged; Airflow still absent from host publish venv
 - Full stack concurrency on Amal WSL: **not claimed**
+- MLflow image is **not** asserted CVE-free; re-review advisories before production claims

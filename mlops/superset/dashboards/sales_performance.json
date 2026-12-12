@@ -150,7 +150,7 @@
       "chart_id": "sp_top_countries",
       "title": "Top 10 countries by proposed gross sales",
       "dataset_id": "sc_sales_by_country",
-      "viz_type": "bar",
+      "viz_type": "dist_bar",
       "metrics": [
         "gross_sales_amount"
       ],

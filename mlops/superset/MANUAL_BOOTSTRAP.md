@@ -1,10 +1,10 @@
 # Superset manual bootstrap (fallback)
 
-Status: **DOCUMENTED** — SUPERSET IMPORT VALIDATION PENDING for the REST adapter.
+Status: **RUNTIME VALIDATED** (Amal 2026-12-09) against Apache Superset **4.1.2** via
+`python -m mlops.superset.bootstrap_dashboards --deploy` (D-010).
 
-Use this procedure when `mlops.superset.bootstrap_dashboards --deploy` cannot be confirmed
-against Apache Superset 4.0.2 APIs. Do not treat internal JSON under `mlops/superset/dashboards/`
-as official Superset export packages.
+Use this UI procedure as fallback if REST deploy cannot run. Do not treat internal JSON under
+`mlops/superset/dashboards/` as official Superset export packages.
 
 ## Prerequisites
 

@@ -23,7 +23,8 @@
 psycopg[binary]==3.2.3
 
 # --- MLflow tracking client (server runs in a separate container) ---
-mlflow==2.16.2
+# Collective pin 2026-12-09: prefer mlflow-skinny==3.18.1 in publish venv (not full mlflow).
+mlflow-skinny==3.18.1
 
 # --- Optional analytics helpers already used by project modules ---
 # Keep versions aligned with analytics_ml / data_engineering when building.

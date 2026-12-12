@@ -1,11 +1,9 @@
-# syntax=docker/dockerfile:1
 # Candidate Superset image with Postgres driver baked in (INT-08).
-# Status: PROPOSED recipe — dependency resolution UNVERIFIED — BUILD PENDING
-# Do not build during étape 3.12. Do not pull base image in offline sessions.
-#
-# When SUPERSET_IMAGE points to a built tag, docker-bootstrap.sh skips pip.
+# Collective pin 2026-12-09: apache/superset:4.1.2 + psycopg2-binary.
+# Note: avoid `# syntax=docker/dockerfile:1` when Docker Hub auth is unreachable.
+# Academic local demo compromise — not asserted CVE-free (residual advisories exist).
 
-ARG SUPERSET_BASE=apache/superset:4.0.2
+ARG SUPERSET_BASE=apache/superset:4.1.2
 FROM ${SUPERSET_BASE}
 
 USER root

@@ -5,7 +5,7 @@ Status:
 - Dashboard specifications / SQL datasets: **IMPLEMENTED**
 - Local artefact dry-run: **DRY-RUN VALIDATED** (when executed)
 - Unit tests: **UNIT TESTED**
-- Official Superset import / REST create against `apache/superset:4.0.2`: **SUPERSET IMPORT VALIDATION PENDING**
+- REST bootstrap against `smartcommerce-superset:4.1.2`: **RUNTIME VALIDATED** (8 datasets, 18 charts, 2 dashboards; Amal 2026-12-09)
 - Live PostgreSQL + rendered dashboards: **RUNTIME VALIDATION PENDING**
 
 Superset image pin remains **PROPOSED** (`apache/superset:4.0.2`) — not collectively approved.
@@ -172,9 +172,19 @@ python -m pytest tests/test_mlops_superset.py \
   -q --tb=short
 ```
 
+## Runtime notes (Superset 4.1.2)
+
+- Layout: every CHART must sit under a ROW (never as a direct GRID child), or the UI
+  raises `TypeError: ... reading 'width'`.
+- Associations ([apache/superset#32966](https://github.com/apache/superset/issues/32966)):
+  `position_json` chart refs alone do **not** populate `dashboard_slices`. Bootstrap
+  PUTs `json_metadata.positions` so `DashboardDAO.set_dash_metadata` links slices, then
+  verifies `GET /api/v1/dashboard/{id}/charts`.
+- Historical retail/ML data uses `time_range: No filter` so a relative “Last week”
+  default (2026) does not blank 2009–2011 series.
+- `sf_selected_model` uses `MAX(model_name)` (text); `SUM(text)` fails on PostgreSQL.
+
 ## Remaining runtime tests
 
-- Apply BI schema + publish live run_id
-- Start Superset 4.0.2 and create DB connection with reader role
-- Execute bootstrap `--deploy` and verify rendered charts
+- Amal: Ctrl+F5 on dashboards 2 and 3 in Chrome; confirm all 18 charts render
 - Confirm filters do not break global KPI semantics in the UI

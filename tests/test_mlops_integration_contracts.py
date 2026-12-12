@@ -238,6 +238,12 @@ def test_no_pip_install_in_default_compose_commands() -> None:
     assert "SUPERSET_ALLOW_PIP_AT_START" in text
     assert (ROOT / "mlops" / "infrastructure" / "Dockerfile.mlflow").is_file()
     assert (ROOT / "mlops" / "infrastructure" / "Dockerfile.superset").is_file()
+    mlflow_df = (ROOT / "mlops" / "infrastructure" / "Dockerfile.mlflow").read_text(
+        encoding="utf-8"
+    )
+    assert "ghcr.io/mlflow/mlflow:v3.18.1" in mlflow_df
+    assert "psycopg[binary]==3.2.3" in mlflow_df
+    assert "smartcommerce-mlflow:3.18.1" in text or "MLFLOW_IMAGE" in text
 
 
 def test_dockerfile_runtime_venv_outside_mount() -> None:

@@ -88,7 +88,7 @@
       "chart_id": "sf_selected_model",
       "title": "Selected model (validation MAE)",
       "dataset_id": "sc_next_day_forecast",
-      "viz_type": "big_number_total",
+      "viz_type": "table",
       "metrics": [
         "model_name"
       ],

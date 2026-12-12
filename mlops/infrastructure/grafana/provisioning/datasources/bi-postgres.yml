@@ -8,11 +8,14 @@ datasources:
     access: proxy
     uid: smartcommerce-bi
     url: postgres:5432
-    database: $POSTGRES_BI_DB
+    # Grafana 12 reads the default database from jsonData.database.
+    # A top-level `database` key is ignored and panels fail with:
+    # "You do not currently have a default database configured for this data source."
     user: $POSTGRES_BI_USER
     isDefault: true
     editable: false
     jsonData:
+      database: $POSTGRES_BI_DB
       sslmode: disable
       postgresVersion: 1600
     secureJsonData:

@@ -297,10 +297,10 @@ services:
   # ---------------------------------------------------------------------------
   mlflow:
     profiles: [mlops]
-    # Prefer a built image from Dockerfile.mlflow (BUILD PENDING).
-    # Stock GHCR image lacks psycopg2 — set MLFLOW_ALLOW_PIP_AT_START=true only as
+    # Prefer built image Dockerfile.mlflow (psycopg v3 baked). Collective pin: 3.18.1.
+    # Stock GHCR image lacks psycopg — set MLFLOW_ALLOW_PIP_AT_START=true only as
     # a temporary bridge (INT-08). Default command assumes driver is baked in.
-    image: ${MLFLOW_IMAGE:-ghcr.io/mlflow/mlflow:v2.16.2}
+    image: ${MLFLOW_IMAGE:-smartcommerce-mlflow:3.18.1}
     restart: unless-stopped
     networks: [smartcommerce]
     logging: *default-logging
@@ -313,6 +313,8 @@ services:
       MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI:?MLFLOW_BACKEND_STORE_URI is required}
       MLFLOW_DEFAULT_ARTIFACT_ROOT: ${MLFLOW_DEFAULT_ARTIFACT_ROOT:-/mlflow/artifacts}
       MLFLOW_ALLOW_PIP_AT_START: ${MLFLOW_ALLOW_PIP_AT_START:-false}
+      # MLflow 3.5+ Host-header allowlist (defaults cover localhost; explicit for clarity)
+      MLFLOW_SERVER_ALLOWED_HOSTS: ${MLFLOW_SERVER_ALLOWED_HOSTS:-localhost:*,127.0.0.1:*}
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
       - ./mlops/infrastructure/scripts/mlflow_server.sh:/scripts/mlflow_server.sh:ro
@@ -386,6 +388,10 @@ services:
       POSTGRES_HOST: postgres
       ENABLE_PROPOSED_ROLES: ${ENABLE_PROPOSED_ROLES:-false}
       PROPOSED_ROLES_SQL: /schemas/governance/proposed_roles.sql
+      POSTGRES_BI_DB: ${POSTGRES_BI_DB:-smartcommerce_bi}
+      POSTGRES_SOURCE_DB: ${POSTGRES_SOURCE_DB:-smartcommerce}
+      BI_SUPERSET_READER_PASSWORD: ${BI_SUPERSET_READER_PASSWORD:-}
+      GRAFANA_BI_PASSWORD: ${GRAFANA_BI_PASSWORD:-}
     volumes:
       - ./mlops/governance/security/proposed_roles.sql:/schemas/governance/proposed_roles.sql:ro
       - ./mlops/infrastructure/scripts/apply_proposed_roles.sh:/scripts/apply_proposed_roles.sh:ro
@@ -394,7 +400,8 @@ services:
 
   superset:
     profiles: [bi]
-    image: ${SUPERSET_IMAGE:-apache/superset:4.0.2}
+    # Collective pin 2026-12-09: prefer built smartcommerce-superset:4.1.2 (psycopg2 baked).
+    image: ${SUPERSET_IMAGE:-smartcommerce-superset:4.1.2}
     restart: unless-stopped
     networks: [smartcommerce]
     logging: *default-logging
@@ -436,7 +443,8 @@ services:
   # ---------------------------------------------------------------------------
   grafana:
     profiles: [monitoring]
-    image: ${GRAFANA_IMAGE:-grafana/grafana:11.2.0}
+    # Collective pin 2026-12-09: maintained security line (not 11.2.0). Tag: 12.4.17.
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.4.17}
     restart: unless-stopped
     networks: [smartcommerce]
     logging: *default-logging

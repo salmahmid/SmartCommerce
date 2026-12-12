@@ -60,7 +60,7 @@
       "chart_id": "sp_top_countries",
       "dashboard_id": "sales_performance",
       "dataset_id": "sc_sales_by_country",
-      "viz_type": "bar"
+      "viz_type": "dist_bar"
     },
     {
       "chart_id": "sp_category_mix",
@@ -108,7 +108,7 @@
       "chart_id": "sf_selected_model",
       "dashboard_id": "sales_forecasting",
       "dataset_id": "sc_next_day_forecast",
-      "viz_type": "big_number_total"
+      "viz_type": "table"
     }
   ]
 }

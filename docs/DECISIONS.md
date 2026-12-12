@@ -73,3 +73,43 @@ Le topic exécuté est `smartcommerce.transactions.raw`. Le connecteur est JDBC 
 - Statut : VALIDATED
 
 Aucun remote n'existait. Aucun remote n'est créé sans accord. Les commits locaux, s'ils sont créés, restent sur `feature/salma-data-engineering`.
+
+## D-009 — Pin MLflow 3.18.1 (serveur + client léger)
+
+- Date : 2026-12-09
+- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED (Amal, étape 3.18.B)
+
+Remplace le pin précédent `2.16.2` (avis de sécurité multiples). Version retenue :
+
+- Serveur : `ghcr.io/mlflow/mlflow:v3.18.1` + image locale `smartcommerce-mlflow:3.18.1` avec `psycopg[binary]==3.2.3`
+- Client publication : `mlflow-skinny==3.18.1` dans `/home/amald/.venvs/smartcommerce-mlops-publish` (pas la venv Spark)
+- Backend PostgreSQL `smartcommerce_mlflow` ; artefacts volume `mlflow_artifacts` via proxy `--serve-artifacts`
+- Hosts autorisés : `localhost:*,127.0.0.1:*` (pas de `*` global)
+
+Cette décision **ne** couvre **pas** Airflow, Superset, Grafana ni les migrations de rôles readers (traités en D-010 / D-011). Aucune affirmation « sans CVE » : revue continue requise.
+
+## D-010 — Superset 4.1.2 + rôles readers BI
+
+- Date : 2026-12-09
+- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED (Amal, étape 3.19)
+
+Pin démonstration académique locale (loopback, auth obligatoire, anonymat désactivé) :
+
+- Image : `smartcommerce-superset:4.1.2` (base `apache/superset:4.1.2` + `psycopg2-binary==2.9.9`)
+- Compromis temporaire : des CVE résiduelles existent encore (certaines corrigées seulement en 5.x/6.x) — **pas** « CVE-free »
+- Métadonnées : rôle `superset` / base `smartcommerce_superset`
+- Source analytique : `bi_superset_reader` SELECT-only sur objets `bi.*` nécessaires
+- Port : `127.0.0.1:8088`
+
+## D-011 — Grafana 12.4.17 + reader monitoring
+
+- Date : 2026-12-09
+- Statut : COLLECTIVE VALIDATED · RUNTIME PENDING (pull/deploy Amal)
+
+Version retenue (hors 11.2.0 / 11.2.10) : **`grafana/grafana:12.4.17`**
+
+- Ligne 12.4 encore sous support sécurité (jusqu’à mai 2027 selon endoflife.date)
+- Correctifs récents incluant CVE-2026-111006, CVE-2026-88965, CVE-2026-89048 (release GitHub 2026-12-08)
+- Datasource UID `smartcommerce-bi` via `bi_grafana_reader` (SELECT `pipeline_metrics` + `monitoring.*`)
+- Port : `127.0.0.1:3000` ; anonymat désactivé ; alertes non approuvées restent PROPOSED
+- Non affirmé exempt de vulnérabilités

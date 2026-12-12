@@ -7,7 +7,7 @@ Status:
 | Manifest + CLI | **IMPLEMENTED** |
 | Unit tests | **UNIT TESTED** |
 | Historical artefact dry-run | **DRY-RUN VALIDATED** |
-| Live MLflow server publish | **RUNTIME VALIDATION PENDING** |
+| Live MLflow server publish | **RUNTIME VALIDATED** (Amal 2026-12-09, MLflow 3.18.1, four historical runs) |
 | Model Registry / `mlflow.spark.log_model` | **not implemented** |
 
 ## Roles
@@ -98,20 +98,24 @@ python -m mlops.mlflow.track_experiment \
   --dry-run
 ```
 
-Future real publish (not executed here):
+Real publish (validated on Amal machine):
 
 ```bash
-export MLFLOW_TRACKING_URI="http://127.0.0.1:5000"   # example only
-# install mlflow after collective version validation
-python -m mlops.mlflow.track_experiment \
+export MLFLOW_TRACKING_URI="http://127.0.0.1:5000"
+/home/amald/.venvs/smartcommerce-mlops-publish/bin/python -m mlops.mlflow.track_experiment \
   --run-dir data/tmp/amal_run_5hSVrqrl \
   --run-id amal-historical-validation \
   --experiment-name smartcommerce-sales-forecast
 ```
 
-## Proposed dependency
+Experiment UI: `http://localhost:5000/#/experiments/1` (`smartcommerce-sales-forecast`).
+Compare the three benchmark runs for MAE / RMSE / R² / WAPE; open `final-retrained-model` for the native Spark `forecast_model/` archive and next-day prediction (historical date 2011-12-09).
 
-External `mlflow` is **absent** in the current `.venv`. Version is **not pinned** until collective validation.
+## Client dependency
+
+Collective pin (2026-12-09): install **`mlflow-skinny==3.18.1`** in the publish venv
+(`/home/amald/.venvs/smartcommerce-mlops-publish`), not the Spark `.venv`.
+Server image: `smartcommerce-mlflow:3.18.1` (base `ghcr.io/mlflow/mlflow:v3.18.1`).
 
 ## Airflow (future)
 

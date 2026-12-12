@@ -63,6 +63,24 @@ def test_rates_with_valid_and_zero_denominator() -> None:
     assert quarantine_rate(0, 0) is None
 
 
+def test_grafana12_postgres_database_is_under_json_data() -> None:
+    """Grafana 12 ignores top-level database; panels then show No data."""
+    text = (
+        ROOT
+        / "mlops"
+        / "infrastructure"
+        / "grafana"
+        / "provisioning"
+        / "datasources"
+        / "bi-postgres.yml"
+    ).read_text(encoding="utf-8")
+    assert "jsonData:" in text
+    assert "database: $POSTGRES_BI_DB" in text
+    # jsonData.database must be present; a lone top-level database is insufficient.
+    json_block = text.split("jsonData:", 1)[1]
+    assert "database:" in json_block
+
+
 def test_dashboard_json_unique_panels_and_datasource() -> None:
     for name in ("pipeline_quality.json", "streaming_operations.json"):
         dash = json.loads((DASH_DIR / name).read_text(encoding="utf-8"))

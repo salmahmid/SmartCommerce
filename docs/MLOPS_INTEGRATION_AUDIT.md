@@ -1,6 +1,6 @@
 # SmartCommerce — MLOps Integration Audit (Étape 3.12)
 
-**Author:** Amal · **Date:** 2026-12-09 · **Branch:** `feature/amal-mlops-bi`  
+**Author:** Amal · **Date:** 2026-12-09 · **Branch:** `feature/amal-mlops-bi`
 **Scope:** Static consolidation only — no Docker pull/build/up, no Spark, no live DB.
 
 Status legend used below:
@@ -56,27 +56,27 @@ Status legend used below:
 
 **Proposed commit split (future):**
 
-1. Infrastructure Compose + env example + Dockerfiles recipes  
-2. Orchestration / Airflow DAG + preflight/lock  
-3. BI + monitoring publish  
-4. MLflow tracking helpers  
-5. Superset specs + Grafana dashboards  
-6. Governance catalog  
-7. Tests + audit/checklist docs  
+1. Infrastructure Compose + env example + Dockerfiles recipes
+2. Orchestration / Airflow DAG + preflight/lock
+3. BI + monitoring publish
+4. MLflow tracking helpers
+5. Superset specs + Grafana dashboards
+6. Governance catalog
+7. Tests + audit/checklist docs
 
 ## Decisions requiring collective validation
 
-1. Airflow 2.9.2 / MLflow 2.16.2 / Superset 4.0.2 / Grafana 11.2.0 pins  
-2. Applying `streaming_health` schema and proposed reader roles on shared Postgres  
-3. Switching Grafana/Superset to dedicated reader identities  
-4. Building and adopting `Dockerfile.runtime` / `.mlflow` / `.superset` / `.collector`  
-5. Enabling `collector` profile in demos  
+1. Airflow 2.9.2 pin remains PROPOSED — **MLflow 3.18.1 (D-009), Superset 4.1.2 (D-010), Grafana 12.4.17 (D-011)** collectively approved 2026-12-09
+2. Applying `streaming_health` schema — schema present; live collector still 3.20
+3. Switching Grafana/Superset to dedicated reader identities — **applied** (`bi_superset_reader`, `bi_grafana_reader`)
+4. Building and adopting `Dockerfile.runtime` / `.collector` — **`Dockerfile.mlflow` + `Dockerfile.superset` built & used** (Amal)
+5. Enabling `collector` profile in demos
 
 ## Explicit non-claims
 
-- Dashboards are **not** declared live-provisioned (Grafana never started).  
-- Runtime image is **not** declared compatible (build/import pending).  
-- Versions are **not** declared secure (no scan).  
+- Dashboards are **not** declared live-provisioned (Grafana never started).
+- Runtime image is **not** declared compatible (build/import pending).
+- Versions are **not** declared secure (no scan).
 - Concurrency is **not** impossible outside the advisory lock.
 
 ## FIX-01 … FIX-07 (étape 3.14 — post-push hardening)

@@ -1,16 +1,21 @@
-# syntax=docker/dockerfile:1
 # Candidate MLflow image with Postgres driver baked in (INT-08).
-# Status: PROPOSED recipe — dependency resolution UNVERIFIED — BUILD PENDING
-# Do not build during étape 3.12. Do not pull base image in offline sessions.
+# Collective pin 2026-12-09: base MLflow 3.18.1 + psycopg[binary] 3.2.3.
+# Note: avoid `# syntax=docker/dockerfile:1` when Docker Hub auth is unreachable.
+#
+# MLflow 3.18.1 ships SQLAlchemy 2.1, which resolves postgresql:// to the
+# psycopg (v3) dialect — psycopg2 alone is not sufficient for backend store.
 #
 # Replaces pip-install-at-container-start in docker-compose.yml when
-# MLFLOW_IMAGE points to a locally built tag, e.g. smartcommerce-mlflow:2.16.2
+# MLFLOW_IMAGE points to a locally built tag, e.g. smartcommerce-mlflow:3.18.1
+#
+# Collective validation (2026-12-09): server pin MLflow 3.18.1 approved for Amal deploy.
+# Security: prefer current pin over 2.16.2; do not claim CVE-free without ongoing review.
 
-ARG MLFLOW_BASE=ghcr.io/mlflow/mlflow:v2.16.2
+ARG MLFLOW_BASE=ghcr.io/mlflow/mlflow:v3.18.1
 FROM ${MLFLOW_BASE}
 
 USER root
-RUN pip install --no-cache-dir 'psycopg2-binary==2.9.9'
+RUN pip install --no-cache-dir 'psycopg[binary]==3.2.3'
 
 # Default server command matches Compose intent (override via command if needed).
 EXPOSE 5000

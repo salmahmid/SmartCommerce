@@ -1,9 +1,9 @@
 # SmartCommerce — MLOps Runtime Checklist
 
-**Status:** DOCUMENT ONLY — do **not** execute this checklist during étape 3.12.  
+**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** sur Amal (3.18.B / 3.19); streaming live / Airflow restent à venir.
 **Date:** 2026-12-09 · **Owner:** Amal
 
-Each step lists prerequisites, future commands, expected result, verification, stop criteria, and non-destructive resume.
+Each step lists prerequisites, commands, expected result, verification, stop criteria, and non-destructive resume.
 
 ---
 
@@ -12,7 +12,7 @@ Each step lists prerequisites, future commands, expected result, verification, s
 - **Prérequis:** Équipe alignée sur pins dans `.env.example` / `versions.md`
 - **Commandes:** Revue de `mlops/infrastructure/versions.md` (pas de `docker pull`)
 - **Attendu:** Décision écrite Airflow/MLflow/Superset/Grafana/psycopg
-- **Vérification:** Compte-rendu d’équipe
+- **Vérification:** Compte-rendu d’équipe ; **MLflow 3.18.1** = D-009 CONFIRMÉE
 - **Arrêt:** Désaccord sur un pin majeur
 - **Reprise:** Conserver les pins PROPOSED; ne pas upgrader silencieusement
 
@@ -46,10 +46,10 @@ Each step lists prerequisites, future commands, expected result, verification, s
 ### 5. Build des images nécessaires
 
 - **Prérequis:** Étape 1 OK; réseau autorisé
-- **Commandes (futures):**  
-  `docker build -f mlops/infrastructure/Dockerfile.runtime -t smartcommerce-airflow-runtime:2.9.2 .`  
-  `docker build -f mlops/infrastructure/Dockerfile.mlflow -t smartcommerce-mlflow:2.16.2 .`  
-  `docker build -f mlops/infrastructure/Dockerfile.superset -t smartcommerce-superset:4.0.2 .`  
+- **Commandes (futures):**
+  `docker build -f mlops/infrastructure/Dockerfile.runtime -t smartcommerce-airflow-runtime:2.9.2 .`
+  `docker build -f mlops/infrastructure/Dockerfile.mlflow -t smartcommerce-mlflow:3.18.1 mlops/infrastructure`
+  `docker build -f mlops/infrastructure/Dockerfile.superset -t smartcommerce-superset:4.0.2 .`
   `docker build -f mlops/infrastructure/Dockerfile.collector -t smartcommerce-collector:3.11 .`
 - **Attendu:** Imports `pyspark` / `psycopg2` OK dans chaque image; **aucun** `.venv` créé sous le bind mount du dépôt
 - **Vérification:** `docker run --rm IMAGE python -c '…'`; confirmer `SMARTCOMMERCE_VENV=/opt/sc-runtime/.venv`
@@ -102,12 +102,15 @@ Ne pas provoquer cet échec réel durant les sessions offline.
 
 ### 9. MLflow Tracking
 
-- **Prérequis:** Image MLflow avec driver; profile `mlops`
-- **Commandes:** `docker compose --profile mlops up -d mlflow` puis track live
-- **Attendu:** 4 runs logiques sous expérience sales-forecast
-- **Vérification:** UI `:5000`
-- **Arrêt:** Backend URI invalide
-- **Reprise:** Vérifier rôle `mlflow`; ne pas supprimer `mlflow_artifacts` sans accord
+- **Prérequis:** Image `smartcommerce-mlflow:3.18.1` (base `ghcr.io/mlflow/mlflow:v3.18.1` + `psycopg[binary]==3.2.3`); Postgres healthy; profile `mlops`; client `mlflow-skinny==3.18.1`
+- **Build:** `docker build -f mlops/infrastructure/Dockerfile.mlflow -t smartcommerce-mlflow:3.18.1 mlops/infrastructure`
+- **Commandes:** `export MLFLOW_IMAGE=smartcommerce-mlflow:3.18.1` puis `docker compose --profile mlops up -d --no-deps --no-recreate --no-build --pull never mlflow`
+- **Track:** `MLFLOW_TRACKING_URI=http://127.0.0.1:5000` + `python -m mlops.mlflow.track_experiment ...` (dry-run then live)
+- **Attendu:** 4 runs logiques sous `smartcommerce-sales-forecast`; artefact proxy `mlflow-artifacts:/`; idempotence fingerprint
+- **Vérification:** UI `http://localhost:5000` ; health `/health` ; list artefacts via `MlflowClient`
+- **Validé Amal 2026-12-09:** publication historique `amal-historical-validation` + redémarrage MLflow sans perte
+- **Arrêt:** Backend URI invalide; shell `MLFLOW_IMAGE` stale override; driver psycopg v3 manquant
+- **Reprise:** Vérifier rôle `mlflow`; ne pas supprimer `mlflow_artifacts` sans accord; ne pas désactiver `MLFLOW_SERVER_ALLOWED_HOSTS`
 
 ### 10. Superset
 

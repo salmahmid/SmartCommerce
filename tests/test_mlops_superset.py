@@ -232,3 +232,154 @@ def test_benchmark_final_separation_in_specs() -> None:
     next_sql = dashboard_spec.load_dataset_sql("sc_next_day_forecast")
     assert "bi.next_day_forecast" in next_sql
     assert "70285" not in next_sql
+
+
+def test_position_rejects_chart_as_direct_grid_child() -> None:
+    """Regression for TypeError reading 'width' on dashboard CHART render."""
+    broken = {
+        "DASHBOARD_VERSION_KEY": "v2",
+        "ROOT_ID": {"type": "ROOT", "id": "ROOT_ID", "children": ["GRID_ID"]},
+        "GRID_ID": {
+            "type": "GRID",
+            "id": "GRID_ID",
+            "children": ["CHART-1"],
+            "parents": ["ROOT_ID"],
+        },
+        "CHART-1": {
+            "type": "CHART",
+            "id": "CHART-1",
+            "children": [],
+            "parents": ["ROOT_ID", "GRID_ID"],
+            "meta": {"chartId": 1, "width": 12, "height": 50, "sliceName": "x"},
+        },
+    }
+    errors = bootstrap_dashboards.validate_dashboard_position(broken)
+    assert any("direct GRID child" in e for e in errors)
+    assert any("ROW-*" in e for e in errors)
+
+
+def test_position_builder_wraps_charts_in_rows() -> None:
+    position = bootstrap_dashboards.build_dashboard_position(
+        dashboard_title="SmartCommerce — Sales Performance",
+        chart_entries=[
+            ("sp_kpi_lines", 5, "SC::sp_kpi_lines::Total lines"),
+            ("sp_monthly_gross", 8, "SC::sp_monthly_gross::Monthly proposed gross sales"),
+        ],
+    )
+    assert bootstrap_dashboards.validate_dashboard_position(position) == []
+    assert position["HEADER_ID"]["meta"]["text"].startswith("SmartCommerce")
+    assert all(
+        position[child]["type"] == "ROW" for child in position["GRID_ID"]["children"]
+    )
+    chart = position["CHART-5"]
+    assert chart["meta"]["width"] == 12
+    assert chart["meta"]["height"] == 50
+    assert chart["meta"]["chartId"] == 5
+    assert any(p.startswith("ROW-") for p in chart["parents"])
+    assert "ROW-sp_kpi_lines" in position["GRID_ID"]["children"]
+
+
+def test_chart_ids_from_position_lists_layout_refs_only() -> None:
+    """position_json chartId refs are NOT proof of dashboard.slices links (#32966)."""
+    position = bootstrap_dashboards.build_dashboard_position(
+        dashboard_title="SmartCommerce — Sales Forecasting",
+        chart_entries=[
+            ("sf_next_day", 17, "SC::sf_next_day::Final model next-day forecast"),
+            ("sf_selected_model", 18, "SC::sf_selected_model::Selected model"),
+        ],
+    )
+    assert bootstrap_dashboards.chart_ids_from_position(position) == [17, 18]
+
+
+def test_association_errors_detect_missing_dashboard_slices() -> None:
+    """Regression: layout refs without Dashboard.slices ⇒ UI missing chart definition."""
+    layout = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert bootstrap_dashboards.association_errors(
+        layout_chart_ids=layout,
+        associated_chart_ids=[],
+        existing_chart_ids=layout,
+    ) == [
+        "dashboard.slices missing chart ids referenced by layout: "
+        + ",".join(str(i) for i in layout)
+    ]
+    assert (
+        bootstrap_dashboards.association_errors(
+            layout_chart_ids=layout,
+            associated_chart_ids=layout,
+            existing_chart_ids=layout,
+        )
+        == []
+    )
+    assert bootstrap_dashboards.association_errors(
+        layout_chart_ids=[14, 15],
+        associated_chart_ids=[14, 15, 99],
+        existing_chart_ids=[14, 15],
+    ) == ["dashboard.slices has unexpected chart ids not in layout: 99"]
+
+
+def test_selected_model_uses_raw_table_not_numeric_big_number() -> None:
+    """model_name is text; Big Number cannot render it. Read the live forecast row."""
+    chart = next(c for c in CHART_SPECS if c.chart_id == "sf_selected_model")
+    assert chart.viz_type == "table"
+    params = bootstrap_dashboards._chart_params(chart, 8, "amal-historical-validation")
+    assert params["query_mode"] == "raw"
+    assert params["all_columns"] == ["model_name"]
+    assert params["metrics"] == []
+    assert params["time_range"] == "No filter"
+
+
+def test_timeseries_groupby_excludes_x_axis() -> None:
+    """ECharts timeseries concatenates x_axis + groupby; duplicates fail Chart Data."""
+    monthly = next(c for c in CHART_SPECS if c.chart_id == "sp_monthly_gross")
+    monthly_params = bootstrap_dashboards._chart_params(monthly, 2, "amal-historical-validation")
+    assert monthly_params["x_axis"] == "invoice_month"
+    assert "invoice_month" not in monthly_params["groupby"]
+    forecast = next(c for c in CHART_SPECS if c.chart_id == "sf_actual_vs_pred")
+    forecast_params = bootstrap_dashboards._chart_params(forecast, 6, "amal-historical-validation")
+    assert forecast_params["x_axis"] == "target_date"
+    assert forecast_params["groupby"] == ["model_name"]
+
+
+def test_table_charts_use_explicit_aggregate_mode() -> None:
+    """Unset query_mode + all_columns concatenates groupby/metrics and duplicates labels."""
+    chart = next(c for c in CHART_SPECS if c.chart_id == "sp_country_table")
+    params = bootstrap_dashboards._chart_params(chart, 3, "amal-historical-validation")
+    assert params["query_mode"] == "aggregate"
+    assert "all_columns" not in params
+    assert params["groupby"] == ["country"]
+
+
+def test_pie_sets_metric_and_top_countries_uses_dist_bar() -> None:
+    pie = next(c for c in CHART_SPECS if c.chart_id == "sp_category_mix")
+    pie_params = bootstrap_dashboards._chart_params(pie, 4, "amal-historical-validation")
+    assert pie_params["metric"]["column"]["column_name"] == "line_count"
+    bar = next(c for c in CHART_SPECS if c.chart_id == "sp_top_countries")
+    assert bar.viz_type == "dist_bar"
+    bar_params = bootstrap_dashboards._chart_params(bar, 3, "amal-historical-validation")
+    assert bar_params["groupby"] == ["country"]
+    assert bar_params["row_limit"] == 10
+
+
+def test_compact_layout_keeps_row_parents_and_width_budget() -> None:
+    entries = [
+        (c.chart_id, idx, f"SC::{c.chart_id}::{c.title}")
+        for idx, c in enumerate(
+            [c for c in CHART_SPECS if c.dashboard_id == "sales_performance"], start=1
+        )
+    ]
+    position = bootstrap_dashboards.build_dashboard_position(
+        dashboard_title="SmartCommerce — Sales Performance",
+        chart_entries=entries,
+        dashboard_id="sales_performance",
+    )
+    assert bootstrap_dashboards.validate_dashboard_position(position) == []
+    first_row = position["GRID_ID"]["children"][0]
+    widths = [
+        position[cid]["meta"]["width"] for cid in position[first_row]["children"]
+    ]
+    assert widths == [4, 4, 4]
+    assert all(
+        any(p.startswith("ROW-") for p in position[cid]["parents"])
+        for cid in position
+        if isinstance(position[cid], dict) and position[cid].get("type") == "CHART"
+    )
