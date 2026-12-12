@@ -1,6 +1,6 @@
 # SmartCommerce — MLOps deployment guide
 
-**Status:** IMPLEMENTED (Compose + docs) · STATIC VALIDATED · UNIT TESTED · MLflow 3.18.1 RUNTIME VALIDATED (Amal 2026-12-09) · Airflow/Superset/Grafana still BUILD/RUNTIME PENDING
+**Status:** IMPLEMENTED · MLflow 3.18.1 / Superset 4.1.2 / Grafana 12.4.17 RUNTIME VALIDATED (Amal 3.18.B / 3.19) · Airflow **3.4.1 hybrid WSL** RUNTIME VALIDATED for isolated historical DAG (Amal 3.20, D-012) · Compose Airflow profile **not** the validated runtime path
 **Étape 3.14:** FIX-01 runtime Python isolation (no host `.venv` symlink); FIX-02 DAG-scoped persist lock; FIX-03 collector modes; FIX-04 Grafana 60s refresh.
 **Étape 3.18.B:** Collective pin MLflow server + `mlflow-skinny` **3.18.1**; custom image `smartcommerce-mlflow:3.18.1` with `psycopg[binary]==3.2.3`; artifact proxy enabled; four historical runs published.
 
@@ -135,7 +135,23 @@ MLflow clients require `MLFLOW_TRACKING_URI` for live mode.
 
 ---
 
-## 6. Airflow / Spark topology (PROPOSED)
+## 6. Airflow / Spark topology
+
+**Validated on Amal (D-012, 2026-12-12):** host WSL Airflow 3.4.1 + existing Compose services. Do not treat the Compose `orchestration` profile as the runtime topology used for the 3.20 demonstration.
+
+Start / stop (local PIDs only):
+
+```bash
+export SMARTCOMMERCE_ROOT=/path/to/SmartCommerce
+bash mlops/infrastructure/scripts/airflow_local_start.sh
+bash mlops/infrastructure/scripts/airflow_local_stop.sh
+```
+
+UI: `http://127.0.0.1:8080` (authentication required). `AIRFLOW_HOME` and generated secrets stay outside the repository.
+
+The Compose Airflow services remain available for other members; they were not started for this WSL run.
+
+### Historical proposal retained for other machines
 
 `scripts/env.sh` forces:
 

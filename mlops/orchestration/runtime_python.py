@@ -14,6 +14,12 @@ class RuntimePythonError(RuntimeError):
     """Raised when no safe interpreter can be resolved."""
 
 
+def _existing_python(path: Path) -> Path | None:
+    if path.is_file() or path.is_symlink():
+        return path
+    return None
+
+
 def resolve_runtime_python(project_root: Path | str, *, environ: dict | None = None) -> Path:
     """Return the interpreter path for Spark/BI workers.
 
@@ -41,6 +47,53 @@ def resolve_runtime_python(project_root: Path | str, *, environ: dict | None = N
         "No runtime Python resolved. Set SMARTCOMMERCE_VENV to the image venv "
         f"(e.g. /opt/sc-runtime/.venv) or provide {local}. "
         "Do not create a symlink from the repo .venv into the container."
+    )
+
+
+def resolve_spark_python(project_root: Path | str, *, environ: dict | None = None) -> Path:
+    """Spark / Data Engineering / Analytics interpreter (never the Airflow venv)."""
+    env = os.environ if environ is None else environ
+    override = (env.get("SMARTCOMMERCE_SPARK_PYTHON") or "").strip()
+    if override:
+        return Path(override)
+    return resolve_runtime_python(project_root, environ=env)
+
+
+def resolve_publish_python(project_root: Path | str, *, environ: dict | None = None) -> Path:
+    """BI / MLflow / monitoring interpreter.
+
+    Does not fall back to the Spark venv: publication extras live in a dedicated
+    environment. Override with ``SMARTCOMMERCE_PUBLISH_PYTHON``.
+    """
+    env = os.environ if environ is None else environ
+    override = (env.get("SMARTCOMMERCE_PUBLISH_PYTHON") or "").strip()
+    if override:
+        return Path(override)
+    home = Path(env.get("HOME") or Path.home())
+    conventional = home / ".venvs" / "smartcommerce-mlops-publish" / "bin" / "python"
+    found = _existing_python(conventional)
+    if found is not None:
+        return found
+    raise RuntimePythonError(
+        "No publication Python resolved. Set SMARTCOMMERCE_PUBLISH_PYTHON to the "
+        f"publish interpreter, or provide {conventional}."
+    )
+
+
+def resolve_airflow_python(*, environ: dict | None = None) -> Path:
+    """Scheduler / API server / DAG processor interpreter."""
+    env = os.environ if environ is None else environ
+    override = (env.get("SMARTCOMMERCE_AIRFLOW_PYTHON") or "").strip()
+    if override:
+        return Path(override)
+    home = Path(env.get("HOME") or Path.home())
+    conventional = home / ".venvs" / "smartcommerce-airflow" / "bin" / "python"
+    found = _existing_python(conventional)
+    if found is not None:
+        return found
+    raise RuntimePythonError(
+        "No Airflow Python resolved. Set SMARTCOMMERCE_AIRFLOW_PYTHON or create "
+        f"{conventional}."
     )
 
 

@@ -30,7 +30,10 @@ LIVE_BI_ENV = (
 LIVE_MLFLOW_ENV = ("MLFLOW_TRACKING_URI",)
 
 # Targeted Airflow API family for the proposed DAG surface (not a pinned deploy).
-TARGET_AIRFLOW_API = "2.7.x / 2.8.x compatible Params + schedule=None + BashOperator"
+TARGET_AIRFLOW_API = (
+    "3.4.1 hybrid WSL: airflow.sdk + standard providers; schedule=None; Params"
+)
+ExecutionMode = Literal["isolated", "replay"]
 FORBIDDEN_DEMO_SCRIPT = "scripts/09_lambda_demo.sh"
 
 
@@ -104,6 +107,8 @@ class PipelineConfig:
     experiment_name: str = DEFAULT_EXPERIMENT
     expected_gold_count: int | None = None
     java_home: str | None = None
+    isolate_outputs: bool = True
+    execution_mode: ExecutionMode = "isolated"
 
     @property
     def run_dir(self) -> Path:
@@ -122,19 +127,49 @@ class PipelineConfig:
         return self.run_dir / "pipeline_metrics.json"
 
     @property
+    def isolated_delta_root(self) -> Path:
+        return self.run_dir / "delta"
+
+    @property
     def gold_path(self) -> Path:
+        if self.isolate_outputs:
+            return self.isolated_delta_root / "gold" / "fact_order_line"
         return self.project_root / "data" / "delta" / "gold" / "fact_order_line"
 
     @property
     def bronze_batch(self) -> Path:
+        if self.isolate_outputs:
+            return self.isolated_delta_root / "bronze" / "retail_batch"
         return self.project_root / "data" / "delta" / "bronze" / "retail_batch"
 
     @property
     def bronze_stream(self) -> Path:
+        if self.isolate_outputs:
+            return self.isolated_delta_root / "bronze" / "retail_stream"
         return self.project_root / "data" / "delta" / "bronze" / "retail_stream"
 
     @property
+    def silver_path(self) -> Path:
+        if self.isolate_outputs:
+            return self.isolated_delta_root / "silver" / "retail_lines"
+        return self.project_root / "data" / "delta" / "silver" / "retail_lines"
+
+    @property
+    def quarantine_path(self) -> Path:
+        if self.isolate_outputs:
+            return self.isolated_delta_root / "silver" / "retail_quarantine"
+        return self.project_root / "data" / "delta" / "silver" / "retail_quarantine"
+
+    @property
+    def gx_report_path(self) -> Path:
+        if self.isolate_outputs:
+            return self.run_dir / "gx_silver_entry.json"
+        return self.project_root / "reports" / "quality" / "gx_silver_entry.json"
+
+    @property
     def kafka_checkpoint(self) -> Path:
+        if self.isolate_outputs:
+            return self.run_dir / "checkpoints" / "retail_kafka"
         return self.project_root / "data" / "checkpoints" / "retail_kafka"
 
     @property
@@ -145,6 +180,8 @@ class PipelineConfig:
         return {
             "ingestion_mode": self.ingestion_mode,
             "publication_mode": self.publication_mode,
+            "execution_mode": self.execution_mode,
+            "isolate_outputs": self.isolate_outputs,
             "run_id": self.run_id,
             "run_dir": str(self.run_dir),
             "last_complete_date": self.last_complete_date.isoformat(),
@@ -177,11 +214,17 @@ def build_config(
     expected_gold_count: int | None = None,
     java_home: str | None = None,
     apply_historical_expected_count: bool = True,
+    isolate_outputs: bool = True,
+    execution_mode: str = "isolated",
 ) -> PipelineConfig:
     if ingestion_mode not in ("historical", "kafka"):
         raise PipelineConfigError(f"Unknown ingestion_mode: {ingestion_mode!r}")
     if publication_mode not in ("dry-run", "live"):
         raise PipelineConfigError(f"Unknown publication_mode: {publication_mode!r}")
+    if execution_mode not in ("isolated", "replay"):
+        raise PipelineConfigError(f"Unknown execution_mode: {execution_mode!r}")
+    if execution_mode == "replay":
+        isolate_outputs = True
 
     safe_run_id = sanitize_run_id(run_id)
     cutoff = parse_last_complete_date(last_complete_date)
@@ -206,4 +249,6 @@ def build_config(
         experiment_name=experiment_name,
         expected_gold_count=expected,
         java_home=java_home,
+        isolate_outputs=isolate_outputs,
+        execution_mode=execution_mode,  # type: ignore[arg-type]
     )

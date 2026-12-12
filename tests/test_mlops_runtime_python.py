@@ -56,6 +56,13 @@ def test_dag_does_not_source_env_sh() -> None:
     assert "release_run_lock" in text
 
 
+def test_runtime_python_replaces_missing_java_home() -> None:
+    text = Path("mlops/infrastructure/scripts/runtime_python.sh").read_text(encoding="utf-8")
+    assert "java-17-openjdk-amd64" in text
+    assert '! -x "${JAVA_HOME}/bin/java"' in text
+    assert "/usr/lib/jvm/java-17-openjdk/bin/java" not in text or "openjdk-amd64" in text
+
+
 def test_missing_venv_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("SMARTCOMMERCE_VENV", raising=False)
     monkeypatch.delenv("PYSPARK_PYTHON", raising=False)

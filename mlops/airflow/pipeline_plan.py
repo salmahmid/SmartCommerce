@@ -225,7 +225,9 @@ def build_pipeline_plan(config: PipelineConfig) -> PipelinePlan:
 def required_services(config: PipelineConfig) -> list[str]:
     services = [
         "local Java 17",
-        "SMARTCOMMERCE_VENV or project .venv (never auto-symlink host .venv)",
+        "SMARTCOMMERCE_SPARK_PYTHON or project .venv for Spark tasks",
+        "SMARTCOMMERCE_PUBLISH_PYTHON for BI/MLflow/monitoring",
+        "SMARTCOMMERCE_AIRFLOW_PYTHON for scheduler/API/DAG processor",
     ]
     if config.ingestion_mode == "kafka":
         services.extend(
@@ -258,7 +260,11 @@ def format_plan(plan: PipelinePlan) -> str:
         f"target_airflow_api={TARGET_AIRFLOW_API}",
         f"ingestion_mode={config.ingestion_mode}",
         f"publication_mode={config.publication_mode}",
+        f"execution_mode={config.execution_mode}",
+        f"isolate_outputs={config.isolate_outputs}",
         f"run_id={config.run_id}",
+        f"gold_path={config.gold_path}",
+        f"bronze_batch={config.bronze_batch}",
         f"theoretical_run_dir={config.run_dir}",
         f"last_complete_date={config.last_complete_date.isoformat()}",
         f"expected_gold_count={config.expected_gold_count}",

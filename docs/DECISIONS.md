@@ -113,3 +113,22 @@ Version retenue (hors 11.2.0 / 11.2.10) : **`grafana/grafana:12.4.17`**
 - Datasource UID `smartcommerce-bi` via `bi_grafana_reader` (SELECT `pipeline_metrics` + `monitoring.*`)
 - Port : `127.0.0.1:3000` ; anonymat désactivé ; alertes non approuvées restent PROPOSED
 - Non affirmé exempt de vulnérabilités
+
+## D-012 — Airflow 3.4.1, topologie hybride WSL, intégration 3.20
+
+- Date : 2026-12-12
+- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED pour le DAG historique isolé Amal ; streaming Kafka démontré hors du même DAG run
+
+Décision collective : adopter **Apache Airflow 3.4.1** en installation locale WSL, hors des venv Spark et publication.
+
+- Venv : `~/.venvs/smartcommerce-airflow` (Python 3.11.18)
+- Providers : `apache-airflow-providers-postgres==7.1.2`, `standard==1.22.1`, `fab==3.12.0`
+- `AIRFLOW_HOME` : `~/.local/share/smartcommerce-airflow` (hors dépôt)
+- Métadonnées : PostgreSQL existant `127.0.0.1:5433` / base `smartcommerce_airflow`
+- Exécuteur : LocalExecutor ; `max_active_tasks=1` ; `max_active_runs=1` ; API `127.0.0.1:8080` ; authentification FAB obligatoire
+- Trois interpréteurs : Airflow / Spark (`projet/.venv`) / publication (`~/.venvs/smartcommerce-mlops-publish`)
+- Le profil Compose `orchestration` (image Airflow historique) **n’est pas** le déploiement runtime validé sur Amal
+- `JAVA_HOME` runtime : `/usr/lib/jvm/java-17-openjdk-amd64` lorsque le chemin générique Compose n’existe pas
+- Image locale `apache/airflow:2.7.1` : inventaire uniquement, non adoptée
+
+Limite runtime 3.20 : le DAG `smartcommerce_e2e` a été exécuté en mode `historical` + `isolated` + `live`. La branche Kafka du même DAG n’a pas été rejouée dans ce run, faute de RAM pour Airflow + Spark + Kafka + MLflow simultanés. Kafka, Connect, collector et le scénario Lambda isolé ont été validés séparément.

@@ -1,12 +1,19 @@
 """SmartCommerce end-to-end Airflow DAG (Amal).
 
-Status: IMPLEMENTED — DAG PARSING PENDING / RUNTIME VALIDATION PENDING
+Target: Airflow 3.4.1 hybrid WSL (API server + scheduler + DAG processor).
+Imports prefer ``airflow.sdk`` and standard providers, with Airflow 2 fallbacks
+so unit tests can still parse the file when Airflow is absent.
 
 Import is side-effect free aside from optional Airflow class registration.
 No Variable lookup, no network, no Spark at parse time.
 
-Target API family: Airflow 2.7.x / 2.8.x (schedule=None, Params, BranchPythonOperator,
-BashOperator). Local image apache/airflow:2.7.1 is NOT a validated deploy pin.
+Three interpreters (configured, never hardcoded to a username):
+- Airflow venv: scheduler / API / this DAG
+- Spark venv: Bronze/Silver/Gold/Analytics/metrics
+- Publish venv: preflight, BI, MLflow, monitoring, validation
+
+Isolated execution writes Delta under ``data/tmp/airflow_runs/<run_id>/delta``.
+Historical lake tables are not rewritten.
 
 Salma's proposed DAG under data_engineering/ops/airflow/ is not modified.
 """
@@ -17,21 +24,37 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from airflow import DAG
-    from airflow.models.param import Param
-    from airflow.operators.bash import BashOperator
-    from airflow.operators.empty import EmptyOperator
-    from airflow.operators.python import BranchPythonOperator
-    from airflow.utils.trigger_rule import TriggerRule
+    from airflow.sdk import DAG, Param
+    from airflow.providers.standard.operators.bash import BashOperator
+    from airflow.providers.standard.operators.empty import EmptyOperator
+    from airflow.providers.standard.operators.python import BranchPythonOperator
+    from airflow.task.trigger_rule import TriggerRule
 
     AIRFLOW_AVAILABLE = True
 except ImportError:  # pragma: no cover
-    AIRFLOW_AVAILABLE = False
-    DAG = None  # type: ignore[misc, assignment]
+    try:
+        from airflow import DAG
+        from airflow.models.param import Param
+        from airflow.operators.bash import BashOperator
+        from airflow.operators.empty import EmptyOperator
+        from airflow.operators.python import BranchPythonOperator
+        from airflow.utils.trigger_rule import TriggerRule
+
+        AIRFLOW_AVAILABLE = True
+    except ImportError:
+        AIRFLOW_AVAILABLE = False
+        DAG = None  # type: ignore[misc, assignment]
 
 
 DAG_ID = "smartcommerce_e2e"
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _choose_execution_mode(**context) -> str:
+    mode = context["params"].get("execution_mode", "isolated")
+    if mode == "replay":
+        return "replay_historical_artefacts"
+    return "isolated_pipeline_continue"
 
 
 def _choose_ingestion_branch(**context) -> str:
@@ -44,7 +67,6 @@ def _choose_ingestion_branch(**context) -> str:
 def _bash(task_id: str, body: str, *, trigger_rule: str | None = None) -> "BashOperator":
     # FIX-01: use Amal runtime_python.sh — never source scripts/env.sh here so we do
     # not force $ROOT/.venv, and never create a .venv symlink on the bind mount.
-    # Invoke Python modules with $PYSPARK_PYTHON (not scripts/0x_*.sh that re-source env.sh).
     prefix = (
         "set -euo pipefail; "
         'cd "${SMARTCOMMERCE_ROOT}"; '
@@ -87,6 +109,10 @@ if AIRFLOW_AVAILABLE:
                 "dry-run",
                 enum=["dry-run", "live"],
             ),
+            "execution_mode": Param(
+                "isolated",
+                enum=["isolated", "replay"],
+            ),
             "last_complete_date": Param("2011-12-08", type="string"),
             "business_run_id": Param("", type=["null", "string"]),
             "kafka_bootstrap": Param("localhost:9092", type="string"),
@@ -105,31 +131,60 @@ if AIRFLOW_AVAILABLE:
             f'export SC_RUN_ID="{run_id_expr}"; '
             'export SC_INGESTION_MODE="{{ params.ingestion_mode }}"; '
             'export SC_PUBLICATION_MODE="{{ params.publication_mode }}"; '
+            'export SC_EXECUTION_MODE="{{ params.execution_mode }}"; '
             'export SC_LAST_COMPLETE_DATE="{{ params.last_complete_date }}"; '
             'export SC_KAFKA_BOOTSTRAP="{{ params.kafka_bootstrap }}"; '
             'export SC_KAFKA_TOPIC="{{ params.kafka_topic }}"; '
             'export SC_CONNECT_URL="{{ params.kafka_connect_url }}"; '
             'export SC_EXPERIMENT_NAME="{{ params.experiment_name }}"; '
+            'export SC_RUN_ROOT="$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID"; '
+            'export SC_DELTA="$SC_RUN_ROOT/delta"; '
         )
 
-        def py_cmd(module_args: str) -> str:
-            return common_env + f'"$PYSPARK_PYTHON" {module_args}'
+        def spark_cmd(module_args: str) -> str:
+            return common_env + f'"$SMARTCOMMERCE_SPARK_PYTHON" {module_args}'
+
+        def publish_cmd(module_args: str) -> str:
+            return common_env + f'"$SMARTCOMMERCE_PUBLISH_PYTHON" {module_args}'
 
         preflight = _bash(
             "preflight",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.preflight --check pipeline "
                 '--ingestion-mode "$SC_INGESTION_MODE" '
                 '--publication-mode "$SC_PUBLICATION_MODE" '
                 '--run-id "$SC_RUN_ID" '
+                '--bronze-stream "$SC_DELTA/bronze/retail_stream" '
                 "--acquire-lock --persist-lock"
             ),
         )
         init_ctx = _bash(
             "init_run_context",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.preflight --check init-run-dir "
-                '--run-dir "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID"'
+                '--run-dir "$SC_RUN_ROOT"'
+            ),
+        )
+        select_execution = BranchPythonOperator(
+            task_id="select_execution_mode",
+            python_callable=_choose_execution_mode,
+        )
+        isolated_continue = EmptyOperator(task_id="isolated_pipeline_continue")
+        replay_copy = _bash(
+            "replay_historical_artefacts",
+            publish_cmd(
+                "-m mlops.orchestration.replay_artefacts "
+                '--run-id "$SC_RUN_ID" '
+                '--run-dir "$SC_RUN_ROOT" '
+                '--source-dir "$SMARTCOMMERCE_ROOT/data/tmp/amal_run_5hSVrqrl" '
+                '--metrics-source "$SMARTCOMMERCE_ROOT/reports/ops/pipeline_metrics.json"'
+            ),
+        )
+        prepare_capacity = _bash(
+            "prepare_spark_capacity",
+            publish_cmd(
+                "-m mlops.orchestration.service_lifecycle "
+                "--action prepare-spark-capacity"
             ),
         )
         branch = BranchPythonOperator(
@@ -137,21 +192,25 @@ if AIRFLOW_AVAILABLE:
             python_callable=_choose_ingestion_branch,
         )
         historical_continue = EmptyOperator(task_id="historical_ingest_continue")
-        # Module form avoids scripts/env.sh resetting PYSPARK_PYTHON to host .venv.
         bronze_batch = _bash(
             "bronze_batch",
-            py_cmd("-m data_engineering.bronze.ingest_batch"),
+            spark_cmd(
+                "-m data_engineering.bronze.ingest_batch "
+                '--data "$SMARTCOMMERCE_ROOT/data/raw/online_retail_II.xlsx" '
+                '--staging "$SC_RUN_ROOT/staging/online_retail.parquet" '
+                '--target "$SC_DELTA/bronze/retail_batch"'
+            ),
         )
         kafka_services = _bash(
             "kafka_services_check",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.preflight --check kafka-services "
                 '--bootstrap "$SC_KAFKA_BOOTSTRAP" --connect-url "$SC_CONNECT_URL"'
             ),
         )
         kafka_connector = _bash(
             "kafka_connector_check",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.preflight --check kafka-connector "
                 '--connect-url "$SC_CONNECT_URL" '
                 "--connector-name smartcommerce-transactions-raw"
@@ -159,95 +218,142 @@ if AIRFLOW_AVAILABLE:
         )
         bronze_kafka = _bash(
             "bronze_kafka",
-            py_cmd(
+            spark_cmd(
                 "-m data_engineering.streaming.ingest_kafka "
-                '--bootstrap "$SC_KAFKA_BOOTSTRAP" --topic "$SC_KAFKA_TOPIC"'
+                '--bootstrap "$SC_KAFKA_BOOTSTRAP" --topic "$SC_KAFKA_TOPIC" '
+                '--target "$SC_DELTA/bronze/retail_stream" '
+                '--checkpoint "$SC_RUN_ROOT/checkpoints/retail_kafka"'
             ),
         )
-        # NONE_FAILED: skipped Kafka tasks (historical) are ignored; in kafka mode
-        # both bronze_batch and bronze_kafka must succeed.
         ingest_join = EmptyOperator(
             task_id="ingest_join",
             trigger_rule=TriggerRule.NONE_FAILED,
         )
-        silver = _bash("silver", py_cmd("-m data_engineering.silver.build_silver"))
-        gold = _bash("gold", py_cmd("-m data_engineering.gold.build_gold"))
+        silver = _bash(
+            "silver",
+            spark_cmd(
+                "-m data_engineering.silver.build_silver "
+                '--batch "$SC_DELTA/bronze/retail_batch" '
+                '--stream "$SC_DELTA/bronze/retail_stream" '
+                '--silver "$SC_DELTA/silver/retail_lines" '
+                '--quarantine "$SC_DELTA/silver/retail_quarantine" '
+                '--gx-report "$SC_RUN_ROOT/gx_silver_entry.json"'
+            ),
+        )
+        gold = _bash(
+            "gold",
+            spark_cmd(
+                "-m data_engineering.gold.build_gold "
+                '--silver "$SC_DELTA/silver/retail_lines" '
+                '--gold "$SC_DELTA/gold/fact_order_line"'
+            ),
+        )
         validate_gold = _bash(
             "validate_gold_interface",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.validate_run --stage gold "
-                '--gold "$SMARTCOMMERCE_ROOT/data/delta/gold/fact_order_line"'
+                '--gold "$SC_DELTA/gold/fact_order_line" '
+                '$( [ "$SC_INGESTION_MODE" = "historical" ] && echo --expected-count 1067371 || true )'
             ),
         )
         analytics_kpis = _bash(
             "analytics_kpis",
-            py_cmd(
+            spark_cmd(
                 "-m analytics_ml.kpis "
-                '--gold "$SMARTCOMMERCE_ROOT/data/delta/gold/fact_order_line" '
-                '--cube-output "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID/cube"'
+                '--gold "$SC_DELTA/gold/fact_order_line" '
+                '--cube-output "$SC_RUN_ROOT/cube" '
+                '$( [ "$SC_INGESTION_MODE" = "historical" ] && echo --expected-count 1067371 || true )'
             ),
         )
         analytics_forecast = _bash(
             "analytics_forecast",
-            py_cmd(
+            spark_cmd(
                 "-m analytics_ml.forecast "
-                '--gold "$SMARTCOMMERCE_ROOT/data/delta/gold/fact_order_line" '
+                '--gold "$SC_DELTA/gold/fact_order_line" '
                 '--last-complete-date "$SC_LAST_COMPLETE_DATE" '
-                '--output "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID/ml"'
+                '--output "$SC_RUN_ROOT/ml"'
             ),
         )
         collect_metrics = _bash(
             "collect_pipeline_metrics",
-            py_cmd(
-                "-m data_engineering.ops.publish_metrics "
-                '--output "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID/pipeline_metrics.json"'
+            spark_cmd(
+                "-m mlops.orchestration.collect_run_metrics "
+                '--output "$SC_RUN_ROOT/pipeline_metrics.json" '
+                '--bronze-batch "$SC_DELTA/bronze/retail_batch" '
+                '--bronze-stream "$SC_DELTA/bronze/retail_stream" '
+                '--silver "$SC_DELTA/silver/retail_lines" '
+                '--quarantine "$SC_DELTA/silver/retail_quarantine" '
+                '--gold "$SC_DELTA/gold/fact_order_line"'
             ),
+        )
+        # Join skipped replay/isolated branches before publication. Airflow 3
+        # evaluates DAG-run success from leaf states; a skipped success-gate
+        # after an ALL_SUCCESS cascade would mask a failed Spark task.
+        execution_join = EmptyOperator(
+            task_id="execution_join",
+            trigger_rule=TriggerRule.NONE_FAILED,
+        )
+        ensure_mlflow = _bash(
+            "ensure_mlflow_for_publish",
+            publish_cmd(
+                "-m mlops.orchestration.service_lifecycle "
+                '--action ensure-mlflow --publication-mode "$SC_PUBLICATION_MODE"'
+            ),
+            trigger_rule=TriggerRule.NONE_FAILED,
         )
         publish_bi = _bash(
             "publish_bi",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.bi.publish_to_postgres "
-                '--run-dir "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID" '
+                '--run-dir "$SC_RUN_ROOT" '
                 '--run-id "$SC_RUN_ID" '
                 '$( [ "$SC_PUBLICATION_MODE" = "dry-run" ] && echo --dry-run || true )'
             ),
+            trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
         )
         publish_mlflow = _bash(
             "publish_mlflow",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.mlflow.track_experiment "
-                '--run-dir "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID" '
+                '--run-dir "$SC_RUN_ROOT" '
                 '--run-id "$SC_RUN_ID" '
                 '--experiment-name "$SC_EXPERIMENT_NAME" '
                 '$( [ "$SC_PUBLICATION_MODE" = "dry-run" ] && echo --dry-run || true )'
             ),
+            trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
         )
         publish_monitoring = _bash(
             "publish_monitoring",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.monitoring.publish_metrics "
-                '--input "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID/pipeline_metrics.json" '
+                '--input "$SC_RUN_ROOT/pipeline_metrics.json" '
                 '$( [ "$SC_PUBLICATION_MODE" = "dry-run" ] && echo --dry-run || true )'
             ),
+            trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
         )
         validate_final = _bash(
             "validate_final_run",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.validate_run --stage final "
-                '--run-dir "$SMARTCOMMERCE_ROOT/data/tmp/airflow_runs/$SC_RUN_ID" '
+                '--run-dir "$SC_RUN_ROOT" '
                 '--run-id "$SC_RUN_ID" '
                 '--publication-mode "$SC_PUBLICATION_MODE" '
                 '--versioned-metrics "$SMARTCOMMERCE_ROOT/reports/ops/pipeline_metrics.json"'
             ),
+            trigger_rule=TriggerRule.NONE_FAILED,
+        )
+        restore_ui = _bash(
+            "restore_bi_ui",
+            publish_cmd(
+                "-m mlops.orchestration.service_lifecycle --action restore-superset"
+            ),
+            trigger_rule=TriggerRule.ALL_DONE,
         )
         # FIX-02 / 3.15.A: cleanup must run after failures, but MUST NOT be the sole leaf.
-        # Airflow 2.9.2: DAG run success depends on leaf tasks — an ALL_DONE cleanup leaf
-        # that succeeds after upstream failure would mark the DAG SUCCESS (false success).
         # Keep two terminal siblings: release_run_lock (ALL_DONE) + pipeline_complete (ALL_SUCCESS).
-        # Ref: https://airflow.apache.org/docs/apache-airflow/2.9.2/core-concepts/dag-run.html
         release_lock = _bash(
             "release_run_lock",
-            py_cmd(
+            publish_cmd(
                 "-m mlops.orchestration.preflight --check release-lock "
                 '--run-id "$SC_RUN_ID"'
             ),
@@ -258,9 +364,12 @@ if AIRFLOW_AVAILABLE:
             trigger_rule=TriggerRule.ALL_SUCCESS,
         )
 
-        preflight >> init_ctx
-        init_ctx >> branch
-        init_ctx >> bronze_batch
+        preflight >> init_ctx >> select_execution
+        select_execution >> isolated_continue
+        select_execution >> replay_copy
+        isolated_continue >> prepare_capacity
+        prepare_capacity >> bronze_batch
+        prepare_capacity >> branch
         branch >> historical_continue >> ingest_join
         branch >> kafka_services >> kafka_connector >> bronze_kafka >> ingest_join
         bronze_batch >> ingest_join
@@ -268,11 +377,21 @@ if AIRFLOW_AVAILABLE:
         validate_gold >> analytics_kpis
         validate_gold >> analytics_forecast
         gold >> collect_metrics
+        analytics_kpis >> execution_join
+        analytics_forecast >> execution_join
+        collect_metrics >> execution_join
+        replay_copy >> execution_join
+        execution_join >> ensure_mlflow
+        execution_join >> publish_bi
+        execution_join >> publish_monitoring
         analytics_kpis >> publish_bi
         analytics_forecast >> publish_bi
-        analytics_forecast >> publish_mlflow
+        replay_copy >> publish_bi
+        ensure_mlflow >> publish_mlflow
         collect_metrics >> publish_monitoring
+        replay_copy >> publish_monitoring
         [publish_bi, publish_mlflow, publish_monitoring] >> validate_final
+        validate_final >> restore_ui
         # Both remain terminal leaves (no release_run_lock >> pipeline_complete edge).
         validate_final >> release_lock
         validate_final >> pipeline_complete

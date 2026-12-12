@@ -45,7 +45,8 @@ cfg = doc["config"]
 cfg["connection.url"] = url
 cfg["connection.user"] = user
 cfg["connection.password"] = password
-print(json.dumps({"name": doc["name"], "config": cfg}))
+# PUT /connectors/{name}/config expects a flat config map of strings, not {name, config}.
+print(json.dumps(cfg))
 PY
 )"
 

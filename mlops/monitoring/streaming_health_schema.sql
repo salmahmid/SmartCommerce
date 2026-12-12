@@ -74,4 +74,10 @@ COMMENT ON COLUMN monitoring.streaming_health.consumer_lag IS
     'Classic consumer-group lag if measured; NULL for Spark Structured Streaming '
     'until an explicit checkpoint instrumentation is collectively approved.';
 
+-- Collector publishes with the existing BI writer. Grafana reader stays SELECT-only.
+GRANT USAGE ON SCHEMA monitoring TO bi_writer;
+GRANT SELECT, INSERT ON TABLE monitoring.streaming_health TO bi_writer;
+GRANT USAGE ON SCHEMA monitoring TO bi_grafana_reader;
+GRANT SELECT ON TABLE monitoring.streaming_health TO bi_grafana_reader;
+
 COMMIT;

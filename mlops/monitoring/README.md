@@ -5,8 +5,8 @@ Status:
 - Pipeline metrics publisher (`publish_metrics.py`): **IMPLEMENTED** (prior) · dry-run validated
 - Streaming health collector / publisher / schema: **IMPLEMENTED** (files)
 - Grafana dashboards JSON: **IMPLEMENTED** · dry-run validated offline
-- Live Grafana / Kafka / Connect / Postgres: **LIVE MONITORING VALIDATION PENDING**
-- Grafana image `11.2.0`: **PROPOSED**
+- Live Grafana / Kafka / Connect / Postgres: **RUNTIME VALIDATED** on Amal 3.20 (collector host loop, not a new collector image)
+- Grafana image `12.4.17`: **D-011**
 
 ## Architecture
 
@@ -63,16 +63,22 @@ python -m mlops.monitoring.grafana.validate_dashboards \
   --dry-run
 ```
 
-### Future collector (do not run offline against live services)
+### Collector (host publication venv)
 
 ```bash
-python -m mlops.monitoring.collector --plan-only \
-  --interval-seconds 15 --timeout-seconds 5 --max-iterations 10
+export PYTHONPATH="$PWD"
+~/.venvs/smartcommerce-mlops-publish/bin/python -m mlops.monitoring.collector \
+  --mode observe \
+  --connect-url http://127.0.0.1:8083 \
+  --kafka-bootstrap 127.0.0.1:9092 \
+  --connector-name smartcommerce-transactions-raw \
+  --max-iterations 1
 
-# later, with services up:
-# python -m mlops.monitoring.collector --interval-seconds 15 --max-iterations 10
-# python -m mlops.monitoring.publish_streaming_health --input obs.json --dry-run
+bash mlops/infrastructure/scripts/collector_local.sh publish
+bash mlops/infrastructure/scripts/collector_local_stop.sh
 ```
+
+Observed fields stay NULL when not instrumented: `kafka_protocol_healthy`, `consumer_lag`, `last_ingestion_at`. Streaming Operations **No data** uses a gray first threshold.
 
 ## Compose integration needed later (do not apply in 3.10)
 

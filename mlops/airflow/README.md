@@ -3,10 +3,11 @@
 | Piece | Status |
 | --- | --- |
 | Plan builder + command builders | **IMPLEMENTED** |
-| DAG file `dags/smartcommerce_e2e.py` | **IMPLEMENTED** |
+| DAG file `dags/smartcommerce_e2e.py` | **IMPLEMENTED** · Airflow 3.4.1 imports |
 | Unit tests / plan-only | **UNIT TESTED** / **PLAN VALIDATED** |
-| Airflow DAG parsing in a scheduler | **DAG PARSING PENDING** (Airflow absent locally) |
-| Live DAG execution | **RUNTIME VALIDATION PENDING** |
+| Airflow DAG parsing in a scheduler | **RUNTIME VALIDATED** (Amal WSL, 28 tasks, no import errors) |
+| Live DAG execution | **RUNTIME VALIDATED** for isolated historical live run `amal-airflow-3-20-hist-live2` |
+| Kafka branch of the same DAG | **NOT RUN** in that successful DAG (RAM sequential lifecycle) |
 
 ## Architecture
 
@@ -44,7 +45,9 @@ flowchart TD
 | `pipeline_complete` | `ALL_SUCCESS` | Success gate leaf — prevents ALL_DONE cleanup from masking failures |
 
 Both must remain **sibling leaves** (no `release_run_lock >> pipeline_complete`).  
-Airflow DagBag / live FAIL semantics: **RUNTIME VALIDATION PENDING**.
+`restore_bi_ui` is also a terminal leaf (`ALL_DONE`). Airflow 3 marks a DAG run successful from **leaf** states; `skipped` counts as success. `execution_join` (`NONE_FAILED`) prevents the skipped replay branch from cascading a skip onto `pipeline_complete`.
+
+A first live attempt (`manual__2026-12-12T22:25:03.055169+00:00`) failed at `bronze_batch` because worker `JAVA_HOME` pointed at a missing generic JDK path, and Airflow still marked the DAG run **success** because `pipeline_complete` had already been skipped. That run is **not** a validated success. The corrected run is `amal-airflow-3-20-hist-live2`.
 
 Logical plan tasks (without Airflow branch/join empties) are produced by:
 
@@ -97,8 +100,15 @@ No Docker socket / privileged defaults.
 
 ## Targeted Airflow API
 
-Airflow **2.7.x / 2.8.x** style surface. Image `apache/airflow:2.7.1` on disk is only inventory, not a validated pin.
+Airflow **3.4.1**: `airflow.sdk`, standard providers, `airflow db migrate`, `airflow api-server`. Trigger requires `logical_date`. Image `apache/airflow:2.7.1` on disk is inventory only.
 
-## Collective decisions still open
+Local commands:
 
-Airflow image/version, worker topology (host vs container), BI Postgres instance, MLflow URI, connector lifecycle ownership.
+```bash
+bash mlops/infrastructure/scripts/airflow_local_start.sh
+bash mlops/infrastructure/scripts/airflow_local_stop.sh
+```
+
+## Decision
+
+D-012: Airflow 3.4.1 hybrid WSL. Compose orchestration profile remains for other members and is not the Amal 3.20 runtime.

@@ -93,6 +93,19 @@ Status legend used below:
 
 **Portée réelle du verrou (FIX-02) :** fichier sous `data/tmp/.smartcommerce_mlops_run.lock`, acquis au preflight (`persist=True`), libéré uniquement par `release-lock` si `run_id` correspond. `max_active_runs=1` / `max_active_tasks=1` restent la garde Airflow. Scripts manuels Salma/Soumia **non** couverts. Verrou résiduel après crash → retrait manuel.
 
+## Étape 3.20 — runtime Amal (2026-12-12)
+
+| Sujet | Résultat | Limite |
+| --- | --- | --- |
+| Airflow 3.4.1 WSL | Scheduler, API, DAG processor sains ; DAG 28 tâches | Triggerer non démarré (aucun opérateur deferrable) |
+| DAG historique isolé live | `amal-airflow-3-20-hist-live2` success ; 24 success / 4 skipped | Branche Kafka du DAG non exécutée dans ce run |
+| Faux succès initial | Run `manual__2026-12-12T22:25:03...` marqué success malgré `bronze_batch` failed | Corrigé : JAVA_HOME réel + `execution_join` NONE_FAILED |
+| Kafka / Connect / JDBC | Broker healthy, connector RUNNING, 1 task, topic offsets 7 | Collecteur ne mesure pas lag / protocol / last_ingestion |
+| Lambda isolé | mismatches `{}`, checkpoints, GX accepted true / reconciled false attendu | Données démo non publiées dans Superset historique |
+| Grafana Streaming | `/api/ds/query` RUNNING, tasks 1/0, NULL conservés ; No data gris | Alertes non activées |
+
+Modules Salma/Soumia non modifiés. Publications `amal-historical-validation` conservées.
+
 ### 3.15.A — Faux succès DAG / feuille ALL_DONE
 
 | | |

@@ -29,14 +29,26 @@ class TaskCommand:
 
 
 def _python(config: PipelineConfig) -> str:
-    """Prefer SMARTCOMMERCE_VENV (container); never create host .venv (FIX-01)."""
-    from mlops.orchestration.runtime_python import resolve_runtime_python
+    """Spark / Data Engineering interpreter. Never create host .venv (FIX-01)."""
+    from mlops.orchestration.runtime_python import resolve_spark_python
 
     try:
-        return str(resolve_runtime_python(config.project_root))
+        return str(resolve_spark_python(config.project_root))
     except Exception:
         # Plan-only hosts without SMARTCOMMERCE_VENV still document the conventional path.
         return str(config.project_root / ".venv" / "bin" / "python")
+
+
+def _publish_python(config: PipelineConfig) -> str:
+    """BI / MLflow / monitoring / orchestration-stdlib interpreter."""
+    from mlops.orchestration.runtime_python import resolve_publish_python
+
+    try:
+        return str(resolve_publish_python(config.project_root))
+    except Exception:
+        return str(
+            Path.home() / ".venvs" / "smartcommerce-mlops-publish" / "bin" / "python"
+        )
 
 
 def assert_safe_path_arg(path: Path | str, *, label: str) -> str:
@@ -56,10 +68,23 @@ def build_env_prefix_argv(config: PipelineConfig) -> list[str]:
 
 
 def bronze_batch_command(config: PipelineConfig) -> TaskCommand:
+    argv = [_python(config), "-m", "data_engineering.bronze.ingest_batch"]
+    if config.isolate_outputs:
+        argv.extend(
+            [
+                "--target",
+                assert_safe_path_arg(config.bronze_batch, label="bronze_batch"),
+                "--staging",
+                assert_safe_path_arg(
+                    config.run_dir / "staging" / "online_retail.parquet",
+                    label="staging",
+                ),
+            ]
+        )
     return TaskCommand(
         task_id="bronze_batch",
-        argv=(_python(config), "-m", "data_engineering.bronze.ingest_batch"),
-        description="Land Online Retail II workbook into Bronze batch Delta",
+        argv=tuple(argv),
+        description="Land Online Retail II workbook into isolated or canonical Bronze batch Delta",
         requires_spark=True,
     )
 
@@ -91,9 +116,25 @@ def bronze_kafka_command(config: PipelineConfig) -> TaskCommand:
 
 
 def silver_command(config: PipelineConfig) -> TaskCommand:
+    argv = [_python(config), "-m", "data_engineering.silver.build_silver"]
+    if config.isolate_outputs:
+        argv.extend(
+            [
+                "--batch",
+                assert_safe_path_arg(config.bronze_batch, label="bronze_batch"),
+                "--stream",
+                assert_safe_path_arg(config.bronze_stream, label="bronze_stream"),
+                "--silver",
+                assert_safe_path_arg(config.silver_path, label="silver"),
+                "--quarantine",
+                assert_safe_path_arg(config.quarantine_path, label="quarantine"),
+                "--gx-report",
+                assert_safe_path_arg(config.gx_report_path, label="gx_report"),
+            ]
+        )
     return TaskCommand(
         task_id="silver",
-        argv=(_python(config), "-m", "data_engineering.silver.build_silver"),
+        argv=tuple(argv),
         description=(
             "Reconcile Bronze batch+stream, quarantine structural failures, GX on accepted"
         ),
@@ -102,9 +143,19 @@ def silver_command(config: PipelineConfig) -> TaskCommand:
 
 
 def gold_command(config: PipelineConfig) -> TaskCommand:
+    argv = [_python(config), "-m", "data_engineering.gold.build_gold"]
+    if config.isolate_outputs:
+        argv.extend(
+            [
+                "--silver",
+                assert_safe_path_arg(config.silver_path, label="silver"),
+                "--gold",
+                assert_safe_path_arg(config.gold_path, label="gold"),
+            ]
+        )
     return TaskCommand(
         task_id="gold",
-        argv=(_python(config), "-m", "data_engineering.gold.build_gold"),
+        argv=tuple(argv),
         description="Publish gold/fact_order_line from Silver accepted rows",
         requires_spark=True,
     )
@@ -158,12 +209,23 @@ def collect_metrics_command(config: PipelineConfig) -> TaskCommand:
         argv=(
             _python(config),
             "-m",
-            "data_engineering.ops.publish_metrics",
+            "mlops.orchestration.collect_run_metrics",
             "--output",
             assert_safe_path_arg(config.metrics_path, label="metrics_path"),
+            "--bronze-batch",
+            assert_safe_path_arg(config.bronze_batch, label="bronze_batch"),
+            "--bronze-stream",
+            assert_safe_path_arg(config.bronze_stream, label="bronze_stream"),
+            "--silver",
+            assert_safe_path_arg(config.silver_path, label="silver"),
+            "--quarantine",
+            assert_safe_path_arg(config.quarantine_path, label="quarantine"),
+            "--gold",
+            assert_safe_path_arg(config.gold_path, label="gold"),
         ),
         description=(
             "Write aggregate pipeline_metrics.json into the run directory "
+            "from isolated or configured Delta paths "
             "(does not overwrite reports/ops/pipeline_metrics.json)"
         ),
         requires_spark=True,
@@ -172,7 +234,7 @@ def collect_metrics_command(config: PipelineConfig) -> TaskCommand:
 
 def publish_bi_command(config: PipelineConfig) -> TaskCommand:
     argv = [
-        _python(config),
+        _publish_python(config),
         "-m",
         "mlops.bi.publish_to_postgres",
         "--run-dir",
@@ -193,7 +255,7 @@ def publish_bi_command(config: PipelineConfig) -> TaskCommand:
 
 def publish_mlflow_command(config: PipelineConfig) -> TaskCommand:
     argv = [
-        _python(config),
+        _publish_python(config),
         "-m",
         "mlops.mlflow.track_experiment",
         "--run-dir",
@@ -216,7 +278,7 @@ def publish_mlflow_command(config: PipelineConfig) -> TaskCommand:
 
 def publish_monitoring_command(config: PipelineConfig) -> TaskCommand:
     argv = [
-        _python(config),
+        _publish_python(config),
         "-m",
         "mlops.monitoring.publish_metrics",
         "--input",
@@ -238,7 +300,7 @@ def kafka_services_check_command(config: PipelineConfig) -> TaskCommand:
     return TaskCommand(
         task_id="kafka_services_check",
         argv=(
-            _python(config),
+            _publish_python(config),
             "-m",
             "mlops.orchestration.preflight",
             "--check",
@@ -258,7 +320,7 @@ def kafka_connector_check_command(config: PipelineConfig) -> TaskCommand:
     return TaskCommand(
         task_id="kafka_connector_check",
         argv=(
-            _python(config),
+            _publish_python(config),
             "-m",
             "mlops.orchestration.preflight",
             "--check",
@@ -279,7 +341,7 @@ def kafka_connector_check_command(config: PipelineConfig) -> TaskCommand:
 
 def preflight_command(config: PipelineConfig) -> TaskCommand:
     argv = [
-        _python(config),
+        _publish_python(config),
         "-m",
         "mlops.orchestration.preflight",
         "--check",
@@ -290,6 +352,8 @@ def preflight_command(config: PipelineConfig) -> TaskCommand:
         config.publication_mode,
         "--run-id",
         config.run_id,
+        "--bronze-stream",
+        assert_safe_path_arg(config.bronze_stream, label="bronze_stream"),
         "--acquire-lock",
         "--persist-lock",
     ]
@@ -306,7 +370,7 @@ def release_run_lock_command(config: PipelineConfig) -> TaskCommand:
     return TaskCommand(
         task_id="release_run_lock",
         argv=(
-            _python(config),
+            _publish_python(config),
             "-m",
             "mlops.orchestration.preflight",
             "--check",
@@ -335,7 +399,7 @@ def init_run_context_command(config: PipelineConfig) -> TaskCommand:
     return TaskCommand(
         task_id="init_run_context",
         argv=(
-            _python(config),
+            _publish_python(config),
             "-m",
             "mlops.orchestration.preflight",
             "--check",
@@ -349,7 +413,7 @@ def init_run_context_command(config: PipelineConfig) -> TaskCommand:
 
 def validate_gold_command(config: PipelineConfig) -> TaskCommand:
     argv = [
-        _python(config),
+        _publish_python(config),
         "-m",
         "mlops.orchestration.validate_run",
         "--stage",
@@ -374,7 +438,7 @@ def validate_final_command(config: PipelineConfig) -> TaskCommand:
     return TaskCommand(
         task_id="validate_final_run",
         argv=(
-            _python(config),
+            _publish_python(config),
             "-m",
             "mlops.orchestration.validate_run",
             "--stage",

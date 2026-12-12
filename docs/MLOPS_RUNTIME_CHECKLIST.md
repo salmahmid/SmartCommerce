@@ -1,7 +1,7 @@
 # SmartCommerce — MLOps Runtime Checklist
 
-**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** sur Amal (3.18.B / 3.19); streaming live / Airflow restent à venir.
-**Date:** 2026-12-09 · **Owner:** Amal
+**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** (3.18.B / 3.19). Étape 3.20 Amal : Airflow 3.4.1 WSL + Kafka/Connect + collector + Lambda isolé + DAG historique isolé **exécutés**. La branche Kafka du DAG n’a pas été rejouée dans le même run.
+**Date:** 2026-12-12 · **Owner:** Amal
 
 Each step lists prerequisites, commands, expected result, verification, stop criteria, and non-destructive resume.
 
@@ -150,30 +150,32 @@ Ne pas provoquer cet échec réel durant les sessions offline.
 
 ### 14. Parsing Airflow
 
-- **Prérequis:** Runtime image ou hybrid; DAGs montés
-- **Commandes:** `airflow dags list` / UI parse
-- **Attendu:** `smartcommerce_e2e` visible, paused
-- **Vérification:** Pas d’import error
-- **Arrêt:** PYTHONPATH / venv écrasé par bind-mount
-- **Reprise:** Entrypoint symlink `/opt/sc-runtime/.venv`
+- **Prérequis:** Airflow 3.4.1 WSL (`bash mlops/infrastructure/scripts/airflow_local_start.sh`)
+- **Commandes:** UI `http://127.0.0.1:8080` ; `airflow dags list-import-errors` ; `airflow tasks list smartcommerce_e2e`
+- **Attendu:** `smartcommerce_e2e` visible, sans import error
+- **Vérification Amal 3.20:** 28 tâches chargées, DAG processor sain, API non authentifiée = 401
+- **Arrêt:** PYTHONPATH / venv écrasé
+- **Reprise:** scripts locaux ; ne pas `killall python`
 
 ### 15. Exécution Airflow historique
 
-- **Prérequis:** Isolation INT-01 OK (pas de Bronze stream Delta)
-- **Commandes:** Trigger DAG `ingestion_mode=historical`, `publication_mode` choisi
-- **Attendu:** 19 tasks plan; métriques versionnées non écrasées
-- **Vérification:** run_dir sous `data/tmp/airflow_runs/…`
-- **Arrêt:** Preflight isolation fail
+- **Prérequis:** Isolation INT-01 OK ; `execution_mode=isolated` pour ne pas réécrire le lac historique
+- **Commandes:** `airflow dags trigger smartcommerce_e2e -r <run_id> -c '{"ingestion_mode":"historical","publication_mode":"live","execution_mode":"isolated",...}'`
+- **Attendu:** sorties sous `data/tmp/airflow_runs/<run_id>/` ; métriques versionnées non écrasées
+- **Vérification Amal 3.20:** run `amal-airflow-3-20-hist-live2` succès ; `pipeline_complete=success` ; `release_run_lock=success` ; verrou libéré
+- **Arrêt:** Preflight isolation fail ; `JAVA_HOME` sans `bin/java`
 - **Reprise:** Nouveau `run_id`; **ne jamais** supprimer auto un ancien run
+- **Limite:** un DAG run Airflow 3 est succès si toutes les **feuilles** sont `success`/`skipped`. `pipeline_complete` doit rester `upstream_failed` en cas d’échec, jamais `skipped` prématuré.
 
 ### 16. Scénario Lambda contrôlé
 
 - **Prérequis:** Streaming healthy; historical artefacts protégés
-- **Commandes:** DAG `ingestion_mode=kafka` (pas `09_lambda_demo.sh`)
-- **Attendu:** Stream path préservé; gold non forcé au count UCI
-- **Vérification:** Preflight kafka; connector RUNNING
+- **Commandes:** scénario isolé `mlops.orchestration.run_lambda_isolated` / tests Salma non destructifs. **Pas** `scripts/09_lambda_demo.sh`. DAG `ingestion_mode=kafka` seulement si RAM le permet.
+- **Attendu:** chemins `data/delta/demo/lambda/<unique>` et checkpoints dédiés ; gold démo non publié dans les datasets historiques Superset
+- **Vérification Amal 3.20:** Lambda isolé mismatches `{}` ; bronze batch 4 ; stream 7 ; silver/gold 7 ; quarantaine 2 ; GX accepted true ; GX reconciled false (comportement attendu du scénario)
 - **Arrêt:** Conflit avec batch historique sur même volume
-- **Reprise:** Séparer volumes / machines
+- **Reprise:** Nouveau sous-répertoire unique ; ne pas reset `public.raw` ni les offsets
+- **Limite:** la branche Kafka du DAG historique réussi n’a pas été exécutée dans le même run.
 
 ### 17. Validation de la démonstration
 
