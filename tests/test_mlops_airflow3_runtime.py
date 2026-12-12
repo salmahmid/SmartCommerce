@@ -182,6 +182,58 @@ def test_compose_env_parser_strips_quotes(tmp_path: Path) -> None:
     assert parsed["BAR"] == "plain"
 
 
+def test_streaming_stat_panels_reduce_numeric_measured_values() -> None:
+    import json
+
+    dash = json.loads(
+        (
+            ROOT
+            / "mlops"
+            / "monitoring"
+            / "grafana"
+            / "dashboards"
+            / "streaming_operations.json"
+        ).read_text(encoding="utf-8")
+    )
+    by_title = {panel["title"]: panel for panel in dash["panels"]}
+    connect_sql = by_title["Connect HTTP reachable"]["targets"][0]["rawSql"]
+    kafka_sql = by_title["Kafka TCP reachable"]["targets"][0]["rawSql"]
+    state_sql = by_title["Connector state"]["targets"][0]["rawSql"]
+    obs_sql = by_title["Last observation time"]["targets"][0]["rawSql"]
+    assert "WHEN connect_reachable IS TRUE THEN 1" in connect_sql
+    assert "WHEN connect_reachable IS FALSE THEN 0" in connect_sql
+    assert "ELSE NULL" in connect_sql
+    assert "WHEN kafka_tcp_reachable IS TRUE THEN 1" in kafka_sql
+    assert "WHEN kafka_tcp_reachable IS FALSE THEN 0" in kafka_sql
+    assert "connector_state = 'RUNNING' THEN 1" in state_sql
+    assert "EXTRACT(EPOCH FROM observed_at)" in obs_sql
+    for title in (
+        "Connect HTTP reachable",
+        "Connector state",
+        "Kafka TCP reachable",
+        "Last observation time",
+    ):
+        panel = by_title[title]
+        assert panel["options"]["reduceOptions"]["fields"] == "value"
+        assert panel["fieldConfig"]["defaults"]["noValue"] == "No data"
+    assert by_title["Connect HTTP reachable"]["fieldConfig"]["defaults"]["mappings"][0][
+        "options"
+    ]["1"]["text"] == "Yes / UP"
+    assert by_title["Connector state"]["fieldConfig"]["defaults"]["mappings"][0][
+        "options"
+    ]["1"]["text"] == "RUNNING"
+    assert by_title["Last observation time"]["fieldConfig"]["defaults"]["unit"] == (
+        "dateTimeAsIso"
+    )
+    # Uninstrumented metrics stay selectable as raw NULL columns.
+    protocol_sql = by_title["Kafka protocol healthy"]["targets"][0]["rawSql"]
+    lag_sql = by_title["Consumer lag"]["targets"][0]["rawSql"]
+    ingest_sql = by_title["Last Kafka ingestion at"]["targets"][0]["rawSql"]
+    assert "kafka_protocol_healthy AS value" in protocol_sql
+    assert "consumer_lag AS value" in lag_sql
+    assert "last_ingestion_at AS value" in ingest_sql
+
+
 def test_streaming_dashboard_no_data_is_neutral() -> None:
     import json
 

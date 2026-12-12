@@ -106,6 +106,15 @@ Status legend used below:
 
 Modules Salma/Soumia non modifiés. Publications `amal-historical-validation` conservées.
 
+## Étape 3.20.B — panels Grafana et faux succès Airflow
+
+| Sujet | Constat | Correction |
+| --- | --- | --- |
+| Stat No data | `/api/ds/query` renvoyait booléen / texte / timestamp ; Stat `lastNotNull` ne réduit que les champs numériques | SQL numériques + mappings `Yes / UP` / `RUNNING` ; `NULL` conservé |
+| Faux succès initial | Run `manual__2026-12-12T22:25:03...` success malgré `bronze_batch` failed | `execution_join` `NONE_FAILED` ; run retenu `amal-airflow-3-20-hist-live2` |
+| Triggerer | health `unhealthy` | Non requis : aucun opérateur deferrable dans `smartcommerce_e2e` |
+| DAG Kafka complet | Non exécuté | Prérequis documentés ; run non déclenché en 3.20.B |
+
 ### 3.15.A — Faux succès DAG / feuille ALL_DONE
 
 | | |

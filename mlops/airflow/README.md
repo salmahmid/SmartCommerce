@@ -47,7 +47,11 @@ flowchart TD
 Both must remain **sibling leaves** (no `release_run_lock >> pipeline_complete`).  
 `restore_bi_ui` is also a terminal leaf (`ALL_DONE`). Airflow 3 marks a DAG run successful from **leaf** states; `skipped` counts as success. `execution_join` (`NONE_FAILED`) prevents the skipped replay branch from cascading a skip onto `pipeline_complete`.
 
-A first live attempt (`manual__2026-12-12T22:25:03.055169+00:00`) failed at `bronze_batch` because worker `JAVA_HOME` pointed at a missing generic JDK path, and Airflow still marked the DAG run **success** because `pipeline_complete` had already been skipped. That run is **not** a validated success. The corrected run is `amal-airflow-3-20-hist-live2`.
+A first live attempt (`manual__2026-12-12T22:25:03.055169+00:00`) failed at `bronze_batch` because worker `JAVA_HOME` pointed at a missing generic JDK path, and Airflow still marked the DAG run **success** because `pipeline_complete` had already been skipped. That run is **not** a validated success. The corrected run is `amal-airflow-3-20-hist-live2`. Do not delete the incorrect historical run.
+
+Triggerer is not started. The current DAG has no deferrable operators, so the unhealthy triggerer healthcheck is expected.
+
+Kafka branch of a full DAG remains unvalidated. Isolated paths for a future run are `data/tmp/airflow_runs/<run_id>/delta` and `.../checkpoints/retail_kafka`. `ingest_kafka` uses `startingOffsets=earliest` on a new checkpoint, so a new isolated run would read the existing demo topic without rewriting historical lake tables.
 
 Logical plan tasks (without Airflow branch/join empties) are produced by:
 

@@ -6,7 +6,7 @@
 | SmartCommerce — Streaming Operations | `sc-streaming-ops` | `dashboards/streaming_operations.json` | 60s (aligned with collector default; demo-15s optional) | now-1h → now |
 
 Datasource UID (shared): **`smartcommerce-bi`** (`bi_grafana_reader`)
-Classic Grafana JSON · `schemaVersion` 39 · **RUNTIME VALIDATED** on **Grafana 12.4.17** (Amal, 2026-12-09, D-011). Streaming Operations received live collector rows on 2026-12-12; **No data** first threshold is gray.
+Classic Grafana JSON · `schemaVersion` 39 · **RUNTIME VALIDATED** on **Grafana 12.4.17** (Amal, 2026-12-09, D-011). Streaming Operations received live collector rows on 2026-12-12; **No data** first threshold is gray. Connect HTTP, connector state, Kafka TCP and last observation time are reduced as numeric Stat values (3.20.B).
 ## Pipeline Quality panels
 
 1–8 Instant counters (latest `generated_at`)

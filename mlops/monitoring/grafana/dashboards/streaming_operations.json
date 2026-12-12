@@ -1,7 +1,7 @@
 {
   "uid": "sc-streaming-ops",
-  "title": "SmartCommerce \u2014 Streaming Operations",
-  "description": "Operational observations from mlops.monitoring collector into monitoring.streaming_health. LIVE MONITORING VALIDATION PENDING.",
+  "title": "SmartCommerce — Streaming Operations",
+  "description": "Operational observations from mlops.monitoring collector into monitoring.streaming_health. Boolean, text and timestamp stats are reduced as numeric codes so Grafana Stat does not show No data for measured values. NULL remains No data.",
   "tags": [
     "smartcommerce",
     "streaming",
@@ -9,7 +9,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "60s",
   "time": {
     "from": "now-1h",
@@ -21,7 +21,7 @@
       "id": 1,
       "type": "stat",
       "title": "Connect HTTP reachable",
-      "description": "HTTP root reachability only \u2014 not connector RUNNING.",
+      "description": "HTTP root reachability only — not connector RUNNING.",
       "gridPos": {
         "h": 4,
         "w": 6,
@@ -41,7 +41,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT connect_reachable AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
+          "rawSql": "SELECT CASE WHEN connect_reachable IS TRUE THEN 1 WHEN connect_reachable IS FALSE THEN 0 ELSE NULL END AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
           "editorMode": "code"
         }
       ],
@@ -51,20 +51,12 @@
             {
               "type": "value",
               "options": {
-                "true": {
-                  "text": "true",
+                "1": {
+                  "text": "Yes / UP",
                   "color": "green"
                 },
-                "false": {
-                  "text": "false",
-                  "color": "red"
-                },
-                "True": {
-                  "text": "true",
-                  "color": "green"
-                },
-                "False": {
-                  "text": "false",
+                "0": {
+                  "text": "No / DOWN",
                   "color": "red"
                 }
               }
@@ -79,7 +71,8 @@
               }
             ]
           },
-          "noValue": "No data"
+          "noValue": "No data",
+          "unit": "short"
         },
         "overrides": []
       },
@@ -88,7 +81,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "value",
           "values": false
         },
         "colorMode": "value",
@@ -121,7 +114,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT connector_state AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
+          "rawSql": "SELECT CASE WHEN connector_state IS NULL THEN NULL WHEN connector_state = 'RUNNING' THEN 1 WHEN connector_state = 'FAILED' THEN 0 WHEN connector_state = 'PAUSED' THEN 2 WHEN connector_state = 'UNASSIGNED' THEN 3 WHEN connector_state = 'RESTARTING' THEN 4 ELSE 9 END AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
           "editorMode": "code"
         }
       ],
@@ -131,25 +124,29 @@
             {
               "type": "value",
               "options": {
-                "RUNNING": {
+                "1": {
                   "text": "RUNNING",
                   "color": "green"
                 },
-                "FAILED": {
+                "0": {
                   "text": "FAILED",
                   "color": "red"
                 },
-                "PAUSED": {
+                "2": {
                   "text": "PAUSED",
                   "color": "orange"
                 },
-                "UNASSIGNED": {
+                "3": {
                   "text": "UNASSIGNED",
                   "color": "orange"
                 },
-                "RESTARTING": {
+                "4": {
                   "text": "RESTARTING",
                   "color": "yellow"
+                },
+                "9": {
+                  "text": "OTHER",
+                  "color": "purple"
                 }
               }
             }
@@ -163,7 +160,8 @@
               }
             ]
           },
-          "noValue": "No data"
+          "noValue": "No data",
+          "unit": "short"
         },
         "overrides": []
       },
@@ -172,7 +170,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "value",
           "values": false
         },
         "colorMode": "value",
@@ -386,7 +384,7 @@
       "id": 6,
       "type": "stat",
       "title": "Kafka TCP reachable",
-      "description": "TCP only \u2014 not Kafka protocol health.",
+      "description": "TCP only — not Kafka protocol health.",
       "gridPos": {
         "h": 4,
         "w": 6,
@@ -406,7 +404,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT kafka_tcp_reachable AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
+          "rawSql": "SELECT CASE WHEN kafka_tcp_reachable IS TRUE THEN 1 WHEN kafka_tcp_reachable IS FALSE THEN 0 ELSE NULL END AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
           "editorMode": "code"
         }
       ],
@@ -416,20 +414,12 @@
             {
               "type": "value",
               "options": {
-                "true": {
-                  "text": "true",
+                "1": {
+                  "text": "Yes / UP",
                   "color": "green"
                 },
-                "false": {
-                  "text": "false",
-                  "color": "red"
-                },
-                "True": {
-                  "text": "true",
-                  "color": "green"
-                },
-                "False": {
-                  "text": "false",
+                "0": {
+                  "text": "No / DOWN",
                   "color": "red"
                 }
               }
@@ -444,7 +434,8 @@
               }
             ]
           },
-          "noValue": "No data"
+          "noValue": "No data",
+          "unit": "short"
         },
         "overrides": []
       },
@@ -453,7 +444,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "value",
           "values": false
         },
         "colorMode": "value",
@@ -583,7 +574,7 @@
       "id": 9,
       "type": "stat",
       "title": "Last observation time",
-      "description": "UTC observation timestamp from the collector.",
+      "description": "UTC observation timestamp from the collector, exposed as epoch milliseconds so the Stat panel can render the real value. NULL stays NULL.",
       "gridPos": {
         "h": 4,
         "w": 8,
@@ -603,7 +594,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT observed_at AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
+          "rawSql": "SELECT CASE WHEN observed_at IS NULL THEN NULL ELSE (EXTRACT(EPOCH FROM observed_at) * 1000)::bigint END AS value FROM monitoring.streaming_health ORDER BY observed_at DESC LIMIT 1",
           "editorMode": "code"
         }
       ],
@@ -619,7 +610,8 @@
               }
             ]
           },
-          "noValue": "No data"
+          "noValue": "No data",
+          "unit": "dateTimeAsIso"
         },
         "overrides": []
       },
@@ -628,7 +620,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "value",
           "values": false
         },
         "colorMode": "value",
@@ -734,7 +726,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "Connector state over time",
-      "description": "Encoded state for charting. NULL means unknown \u2014 not RUNNING.",
+      "description": "Encoded state for charting. NULL means unknown — not RUNNING.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -764,7 +756,34 @@
             "drawStyle": "line",
             "spanNulls": false,
             "showPoints": "auto"
-          }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "RUNNING",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "FAILED",
+                  "color": "red"
+                },
+                "0.5": {
+                  "text": "PAUSED",
+                  "color": "orange"
+                },
+                "0.25": {
+                  "text": "UNASSIGNED",
+                  "color": "orange"
+                },
+                "0.75": {
+                  "text": "RESTARTING",
+                  "color": "yellow"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -906,7 +925,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### Limits (PROPOSED monitoring)\n- TCP \u2260 Kafka protocol health\n- Connect HTTP \u2260 connector/tasks RUNNING\n- Kafka offsets \u2260 business transaction counts\n- Spark lag stays **NULL** without checkpoint instrumentation\n- Default refresh aligned to collector interval (60s). Demo-15s must set both explicitly.\n"
+        "content": "### Limits (PROPOSED monitoring)\n- TCP ≠ Kafka protocol health\n- Connect HTTP ≠ connector/tasks RUNNING\n- Kafka offsets ≠ business transaction counts\n- Spark lag stays **NULL** without checkpoint instrumentation\n- Default refresh aligned to collector interval (60s). Demo-15s must set both explicitly.\n"
       }
     }
   ],

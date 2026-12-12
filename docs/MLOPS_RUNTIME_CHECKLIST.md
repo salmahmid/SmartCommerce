@@ -177,6 +177,13 @@ Ne pas provoquer cet échec réel durant les sessions offline.
 - **Reprise:** Nouveau sous-répertoire unique ; ne pas reset `public.raw` ni les offsets
 - **Limite:** la branche Kafka du DAG historique réussi n’a pas été exécutée dans le même run.
 
+### 16.B Démonstration 3.20.B
+
+- Run historique retenu : `amal-airflow-3-20-hist-live2`. Ne pas supprimer `manual__2026-12-12T22:25:03.055169+00:00`.
+- Grafana Streaming : `http://localhost:3000/d/sc-streaming-ops`. Les panels Connect / connector / Kafka TCP / last observation doivent afficher les mesures collectées, pas une constante.
+- Triggerer : non démarré ; le DAG actuel n’a aucun opérateur deferrable.
+- DAG Kafka complet : non déclenché en 3.20.B.
+
 ### 17. Validation de la démonstration
 
 - **Prérequis:** Étapes 8–16 ciblées selon scénario

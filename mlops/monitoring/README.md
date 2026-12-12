@@ -80,6 +80,8 @@ bash mlops/infrastructure/scripts/collector_local_stop.sh
 
 Observed fields stay NULL when not instrumented: `kafka_protocol_healthy`, `consumer_lag`, `last_ingestion_at`. Streaming Operations **No data** uses a gray first threshold.
 
+Grafana Stat `lastNotNull` ignores non-numeric fields. Boolean, text and timestamp columns therefore looked like **No data** even when `/api/ds/query` returned `true`, `RUNNING` and a real `observed_at`. The provisioned dashboard now reduces those four panels as numeric codes or epoch milliseconds, with mappings `Yes / UP` and `RUNNING`. `NULL` stays `NULL`.
+
 ## Compose integration needed later (do not apply in 3.10)
 
 Documented patch for the next integration session:
