@@ -129,7 +129,7 @@ def test_safe_command_construction_and_spaces():
 def test_kafka_command_selected_and_available_now_module():
     cfg = _cfg(ingestion_mode="kafka", apply_historical_expected_count=False)
     cmd = bronze_kafka_command(cfg)
-    assert cmd.argv[2] == "data_engineering.streaming.ingest_kafka"
+    assert cmd.argv[2] == "mlops.orchestration.run_ingest_kafka_local"
     assert "--bootstrap" in cmd.argv
     assert "--topic" in cmd.argv
     assert cfg.kafka_topic in cmd.argv

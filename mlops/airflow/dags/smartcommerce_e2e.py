@@ -219,7 +219,7 @@ if AIRFLOW_AVAILABLE:
         bronze_kafka = _bash(
             "bronze_kafka",
             spark_cmd(
-                "-m data_engineering.streaming.ingest_kafka "
+                "-m mlops.orchestration.run_ingest_kafka_local "
                 '--bootstrap "$SC_KAFKA_BOOTSTRAP" --topic "$SC_KAFKA_TOPIC" '
                 '--target "$SC_DELTA/bronze/retail_stream" '
                 '--checkpoint "$SC_RUN_ROOT/checkpoints/retail_kafka"'

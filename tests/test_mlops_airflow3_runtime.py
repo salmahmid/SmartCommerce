@@ -56,6 +56,26 @@ def test_isolated_paths_do_not_target_historical_delta() -> None:
     assert "amal_run_5hSVrqrl" not in str(cfg.run_dir)
 
 
+def test_dag_kafka_ingest_uses_local_jar_wrapper() -> None:
+    text = DAG.read_text(encoding="utf-8")
+    assert "mlops.orchestration.run_ingest_kafka_local" in text
+    assert 'SC_DELTA/bronze/retail_stream' in text
+    assert "checkpoints/retail_kafka" in text
+    wrapper = (
+        ROOT / "mlops" / "orchestration" / "run_ingest_kafka_local.py"
+    ).read_text(encoding="utf-8")
+    assert "extra_packages=None" in wrapper
+    assert "ingest_kafka" in wrapper
+    assert "smartcommerce-spark-jars" in wrapper
+
+
+def test_local_kafka_wrapper_requires_cached_jars(tmp_path: Path) -> None:
+    from mlops.orchestration.run_ingest_kafka_local import jar_list
+
+    with pytest.raises(RuntimeError, match="No Spark Kafka jars"):
+        jar_list(tmp_path)
+
+
 def test_plan_commands_pass_isolated_cli_flags() -> None:
     cfg = _cfg()
     bronze = bronze_batch_command(cfg)

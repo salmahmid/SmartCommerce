@@ -95,7 +95,7 @@ def bronze_kafka_command(config: PipelineConfig) -> TaskCommand:
         argv=(
             _python(config),
             "-m",
-            "data_engineering.streaming.ingest_kafka",
+            "mlops.orchestration.run_ingest_kafka_local",
             "--bootstrap",
             config.kafka_bootstrap,
             "--topic",

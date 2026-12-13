@@ -117,7 +117,7 @@ Version retenue (hors 11.2.0 / 11.2.10) : **`grafana/grafana:12.4.17`**
 ## D-012 — Airflow 3.4.1, topologie hybride WSL, intégration 3.20
 
 - Date : 2026-12-12
-- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED pour le DAG historique isolé Amal ; streaming Kafka démontré hors du même DAG run
+- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED pour le DAG historique isolé Amal et pour le DAG Kafka isolé dry-run 3.20.C
 
 Décision collective : adopter **Apache Airflow 3.4.1** en installation locale WSL, hors des venv Spark et publication.
 
@@ -131,4 +131,4 @@ Décision collective : adopter **Apache Airflow 3.4.1** en installation locale W
 - `JAVA_HOME` runtime : `/usr/lib/jvm/java-17-openjdk-amd64` lorsque le chemin générique Compose n’existe pas
 - Image locale `apache/airflow:2.7.1` : inventaire uniquement, non adoptée
 
-Limite runtime 3.20 : le DAG `smartcommerce_e2e` a été exécuté en mode `historical` + `isolated` + `live`. La branche Kafka du même DAG n’a pas été rejouée dans ce run, faute de RAM pour Airflow + Spark + Kafka + MLflow simultanés. Kafka, Connect, collector et le scénario Lambda isolé ont été validés séparément.
+Limite runtime 3.20 : le DAG historique `amal-airflow-3-20-hist-live2` reste le run live de référence. En 3.20.C, le même DAG a été exécuté en `ingestion_mode=kafka` + `isolated` + `dry-run` (`amal-airflow-3-20c-kafka-isolated2`). Ce run n’est pas une publication live. Les résultats ML/cube isolés ne sont pas des résultats commerciaux historiques validés.

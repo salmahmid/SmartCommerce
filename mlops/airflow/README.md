@@ -7,7 +7,7 @@
 | Unit tests / plan-only | **UNIT TESTED** / **PLAN VALIDATED** |
 | Airflow DAG parsing in a scheduler | **RUNTIME VALIDATED** (Amal WSL, 28 tasks, no import errors) |
 | Live DAG execution | **RUNTIME VALIDATED** for isolated historical live run `amal-airflow-3-20-hist-live2` |
-| Kafka branch of the same DAG | **NOT RUN** in that successful DAG (RAM sequential lifecycle) |
+| Kafka branch of the same DAG | **RUNTIME VALIDATED** for isolated dry-run `amal-airflow-3-20c-kafka-isolated2` |
 
 ## Architecture
 
@@ -51,7 +51,7 @@ A first live attempt (`manual__2026-12-12T22:25:03.055169+00:00`) failed at `bro
 
 Triggerer is not started. The current DAG has no deferrable operators, so the unhealthy triggerer healthcheck is expected.
 
-Kafka branch of a full DAG remains unvalidated. Isolated paths for a future run are `data/tmp/airflow_runs/<run_id>/delta` and `.../checkpoints/retail_kafka`. `ingest_kafka` uses `startingOffsets=earliest` on a new checkpoint, so a new isolated run would read the existing demo topic without rewriting historical lake tables.
+Kafka isolated dry-run `amal-airflow-3-20c-kafka-isolated2` succeeded after the first Kafka attempt `amal-airflow-3-20c-kafka-isolated` failed at `bronze_kafka` (Maven/Ivy `NoRouteToHostException` while resolving `spark-sql-kafka-0-10_2.13:4.1.0`). The retry used `mlops.orchestration.run_ingest_kafka_local` and local jars. Isolated paths: `data/tmp/airflow_runs/amal-airflow-3-20c-kafka-isolated2/delta` and `.../checkpoints/retail_kafka`. Checkpoint offsets `{"smartcommerce.transactions.raw":{"0":7}}`. Dry-run publications did not insert BI/MLflow/monitoring rows. Isolated counts are an integration scenario, not commercial historical results.
 
 Logical plan tasks (without Airflow branch/join empties) are produced by:
 
@@ -76,8 +76,10 @@ python -m mlops.airflow.pipeline_plan \
 ## Kafka integration
 
 - Module: `data_engineering.streaming.ingest_kafka` with `trigger(availableNow=True)` (finite task).
+- WSL DAG task: `mlops.orchestration.run_ingest_kafka_local` supplies already-cached Spark Kafka jars because Maven is unreachable on this host. Salma ingest logic is unchanged.
 - Topic: `smartcommerce.transactions.raw`
-- Target/checkpoint: `data/delta/bronze/retail_stream`, `data/checkpoints/retail_kafka`
+- Canonical target/checkpoint: `data/delta/bronze/retail_stream`, `data/checkpoints/retail_kafka`
+- Isolated DAG Kafka run uses `data/tmp/airflow_runs/<run_id>/delta/bronze/retail_stream` and `.../checkpoints/retail_kafka`
 - Connector activation is an **external prerequisite**; preflight checks RUNNING via Connect HTTP.
 - **Never** uses `scripts/09_lambda_demo.sh` (destructive demo volumes).
 - File inbox (`03`/`04`) is not a silent Kafka substitute.

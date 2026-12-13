@@ -1,6 +1,6 @@
 # SmartCommerce — MLOps Runtime Checklist
 
-**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** (3.18.B / 3.19). Étape 3.20 Amal : Airflow 3.4.1 WSL + Kafka/Connect + collector + Lambda isolé + DAG historique isolé **exécutés**. La branche Kafka du DAG n’a pas été rejouée dans le même run.
+**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** (3.18.B / 3.19). Étape 3.20 Amal : Airflow 3.4.1 WSL + Kafka/Connect + collector + Lambda isolé + DAG historique isolé **exécutés**. Étape 3.20.C : DAG Kafka isolé dry-run `amal-airflow-3-20c-kafka-isolated2` **exécuté**.
 **Date:** 2026-12-12 · **Owner:** Amal
 
 Each step lists prerequisites, commands, expected result, verification, stop criteria, and non-destructive resume.
@@ -177,12 +177,24 @@ Ne pas provoquer cet échec réel durant les sessions offline.
 - **Reprise:** Nouveau sous-répertoire unique ; ne pas reset `public.raw` ni les offsets
 - **Limite:** la branche Kafka du DAG historique réussi n’a pas été exécutée dans le même run.
 
+### 16.C DAG Kafka isolé 3.20.C
+
+- Run conservé en échec : `amal-airflow-3-20c-kafka-isolated` (`bronze_kafka` Maven inaccessible).
+- Run retenu : `amal-airflow-3-20c-kafka-isolated2`, `ingestion_mode=kafka`, `execution_mode=isolated`, `publication_mode=dry-run`.
+- 28 tâches : 26 success, 2 skipped, 0 failed. Durée 24 min 22 s.
+- Bronze Kafka exécuté : 7 événements, offsets 0–6, checkpoint `retail_kafka`.
+- Comptages isolés : bronze batch 1067371 ; bronze stream 7 ; silver 1067375 ; gold 1067375 ; quarantaine 2.
+- GX accepted true ; GX reconciled false (Invoice/Price nuls sur le jeu démo).
+- Cube dry-run 1781 ; prédictions 321 ; modèle `random_forest`. Ces chiffres appartiennent au scénario isolé.
+- Publications dry-run : aucune insertion PostgreSQL/MLflow. Tables historiques 1780/321/1 et MLflow 8 runs FINISHED inchangés.
+- `pipeline_complete=success` ; `release_run_lock=success` ; verrou absent après le run.
+
 ### 16.B Démonstration 3.20.B
 
 - Run historique retenu : `amal-airflow-3-20-hist-live2`. Ne pas supprimer `manual__2026-12-12T22:25:03.055169+00:00`.
 - Grafana Streaming : `http://localhost:3000/d/sc-streaming-ops`. Les panels Connect / connector / Kafka TCP / last observation doivent afficher les mesures collectées, pas une constante.
 - Triggerer : non démarré ; le DAG actuel n’a aucun opérateur deferrable.
-- DAG Kafka complet : non déclenché en 3.20.B.
+- DAG Kafka complet : non déclenché en 3.20.B ; validé en 3.20.C par le run isolé dry-run ci-dessus.
 
 ### 17. Validation de la démonstration
 

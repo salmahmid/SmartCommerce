@@ -98,7 +98,7 @@ Status legend used below:
 | Sujet | Résultat | Limite |
 | --- | --- | --- |
 | Airflow 3.4.1 WSL | Scheduler, API, DAG processor sains ; DAG 28 tâches | Triggerer non démarré (aucun opérateur deferrable) |
-| DAG historique isolé live | `amal-airflow-3-20-hist-live2` success ; 24 success / 4 skipped | Branche Kafka du DAG non exécutée dans ce run |
+| DAG historique isolé live | `amal-airflow-3-20-hist-live2` success ; 24 success / 4 skipped | Branche Kafka du DAG exécutée ensuite en 3.20.C, run isolé dry-run |
 | Faux succès initial | Run `manual__2026-12-12T22:25:03...` marqué success malgré `bronze_batch` failed | Corrigé : JAVA_HOME réel + `execution_join` NONE_FAILED |
 | Kafka / Connect / JDBC | Broker healthy, connector RUNNING, 1 task, topic offsets 7 | Collecteur ne mesure pas lag / protocol / last_ingestion |
 | Lambda isolé | mismatches `{}`, checkpoints, GX accepted true / reconciled false attendu | Données démo non publiées dans Superset historique |
@@ -114,6 +114,19 @@ Modules Salma/Soumia non modifiés. Publications `amal-historical-validation` co
 | Faux succès initial | Run `manual__2026-12-12T22:25:03...` success malgré `bronze_batch` failed | `execution_join` `NONE_FAILED` ; run retenu `amal-airflow-3-20-hist-live2` |
 | Triggerer | health `unhealthy` | Non requis : aucun opérateur deferrable dans `smartcommerce_e2e` |
 | DAG Kafka complet | Non exécuté | Prérequis documentés ; run non déclenché en 3.20.B |
+
+## Étape 3.20.C — DAG Kafka isolé dry-run
+
+| Sujet | Constat | Correction / résultat |
+| --- | --- | --- |
+| Premier run Kafka | `amal-airflow-3-20c-kafka-isolated` failed à `bronze_kafka` ; Ivy/Maven `NoRouteToHostException` | Run d’échec conservé |
+| Jars locaux | `~/.local/share/smartcommerce-spark-jars` déjà présents | Wrapper MLOps `run_ingest_kafka_local` ; modules Salma inchangés |
+| Run retenu | `amal-airflow-3-20c-kafka-isolated2` success ; 26 success / 2 skipped / 0 failed ; 24 min 22 s | `bronze_kafka` a lu 7 événements ; checkpoint offsets `0 → 7` |
+| Isolation | Delta/checkpoint sous `data/tmp/airflow_runs/amal-airflow-3-20c-kafka-isolated2/` | Lac historique 1067371 / 0 quarantaine inchangé |
+| Dry-run | BI/MLflow/monitoring : `DRY-RUN OK`, aucune connexion d’écriture | Publications historiques 1780/321/1 et 8 runs MLflow conservés |
+| GX | accepted true ; reconciled false | Contrôles non désactivés |
+
+Modules Salma/Soumia non modifiés. Le dry-run n’est pas une publication live.
 
 ### 3.15.A — Faux succès DAG / feuille ALL_DONE
 
