@@ -6,10 +6,10 @@
       "scenario": "Committed or shared .env credentials",
       "impact": "high",
       "likelihood": "medium",
-      "existing": ".gitignore blocks .env; examples use CHANGE_ME",
+      "existing": ".gitignore blocks .env; local .env mode 600; examples use CHANGE_ME",
       "proposed": "secret manager / sealed local vault for demo machines",
       "owner": "amal",
-      "status": "PROPOSED"
+      "status": "TESTED"
     },
     {
       "id": "T02",
@@ -17,10 +17,10 @@
       "scenario": "Unauthorized read of Delta / Kafka payloads with Customer ID",
       "impact": "high",
       "likelihood": "medium",
-      "existing": "WSL local paths; no public exposure by default",
-      "proposed": "filesystem ACLs; BI reader roles without raw/customer columns",
+      "existing": "WSL local paths; BI readers have no SELECT on public.raw",
+      "proposed": "filesystem ACLs on Delta lakehouse paths; encryption at rest not demonstrated",
       "owner": "amal",
-      "status": "PROPOSED"
+      "status": "TESTED"
     },
     {
       "id": "T03",
@@ -28,10 +28,10 @@
       "scenario": "Services bound beyond localhost",
       "impact": "high",
       "likelihood": "low",
-      "existing": "Compose HOST_BIND=127.0.0.1 proposed",
+      "existing": "Compose ports observed on 127.0.0.1 only: 5433/5434/9092/8083/5000/8088/3000; Airflow API 127.0.0.1:8080",
       "proposed": "verify bind on every machine; no internet exposure",
       "owner": "amal",
-      "status": "STATIC_VALIDATED"
+      "status": "TESTED"
     },
     {
       "id": "T04",
@@ -50,10 +50,10 @@
       "scenario": "SQL injection / over-privileged BI user",
       "impact": "high",
       "likelihood": "medium",
-      "existing": "parameterized publishers; proposed reader roles",
-      "proposed": "apply proposed_roles.sql after collective validation",
+      "existing": "bi_superset_reader and bi_grafana_reader LOGIN NOSUPERUSER; SELECT-only grants verified",
+      "proposed": "parameterized SQL review of every dashboard dataset",
       "owner": "amal",
-      "status": "PROPOSED"
+      "status": "TESTED"
     },
     {
       "id": "T06",
@@ -127,10 +127,10 @@
       "scenario": "Dashboards expose public.raw or customer-level data",
       "impact": "high",
       "likelihood": "low",
-      "existing": "datasets target aggregates; access matrix forbids raw",
-      "proposed": "enforce reader grants without raw; UI review",
+      "existing": "Superset/Grafana datasources use reader roles; readers cannot SELECT public.raw",
+      "proposed": "human UI review that dashboards remain aggregate-only",
       "owner": "amal",
-      "status": "PROPOSED"
+      "status": "TESTED"
     }
   ]
 }

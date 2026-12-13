@@ -72,12 +72,22 @@ Status legend used below:
 4. Building and adopting `Dockerfile.runtime` / `.collector` — **`Dockerfile.mlflow` + `Dockerfile.superset` built & used** (Amal)
 5. Enabling `collector` profile in demos
 
+## Runtime update after 3.18–3.21
+
+The 3.12 audit above remains the static consolidation record. Later runtime facts on Amal:
+
+- Grafana 12.4.17, Superset 4.1.2 and MLflow 3.18.1 were started and used.
+- Airflow 3.4.1 hybrid WSL executed the historical live DAG and the Kafka isolated dry-run DAG.
+- Reader roles were applied. Salma JDBC rights were not changed.
+- Host collector publishes `monitoring.streaming_health`. Compose collector image remains unbuilt.
+- Runtime image `Dockerfile.runtime` remains unbuilt.
+
 ## Explicit non-claims
 
-- Dashboards are **not** declared live-provisioned (Grafana never started).
 - Runtime image is **not** declared compatible (build/import pending).
 - Versions are **not** declared secure (no scan).
 - Concurrency is **not** impossible outside the advisory lock.
+- Collective delivery / merge to `main` is **not** declared.
 
 ## FIX-01 … FIX-07 (étape 3.14 — post-push hardening)
 

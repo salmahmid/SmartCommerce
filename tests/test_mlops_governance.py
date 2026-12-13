@@ -26,7 +26,8 @@ def test_catalog_loads_and_unique_ids() -> None:
     assets = catalog["assets"]
     ids = [a["asset_id"] for a in assets]
     assert len(ids) == len(set(ids))
-    assert len(assets) >= 20
+    assert len(assets) == 28
+    assert sum(len(a.get("columns") or []) for a in assets) == 60
     for asset in assets:
         for key in ("asset_id", "name", "asset_type", "technology", "layer", "owner", "status"):
             assert key in asset
@@ -43,11 +44,21 @@ def test_lineage_references_and_no_transform_cycle() -> None:
     catalog = json.loads((GOV / "catalog.json").read_text(encoding="utf-8"))
     ids = {a["asset_id"] for a in catalog["assets"]}
     transform = []
+    orchestration = []
     for edge in lineage["edges"]:
         assert edge["source_asset_id"] in ids
         assert edge["target_asset_id"] in ids
-        if edge.get("relation_kind", "transformation") == "transformation":
+        kind = edge.get("relation_kind", "transformation")
+        if kind == "transformation":
             transform.append((edge["source_asset_id"], edge["target_asset_id"]))
+        elif kind == "orchestration":
+            orchestration.append(edge)
+            assert edge["source_asset_id"].startswith("orch.")
+        else:
+            raise AssertionError(f"unexpected relation_kind {kind}")
+    assert len(lineage["edges"]) == 30
+    assert len(transform) == 28
+    assert len(orchestration) == 2
     assert _detect_cycle(transform) is None
 
 
@@ -118,7 +129,10 @@ def test_proposed_sql_least_privilege() -> None:
 def test_status_distinction_materialization() -> None:
     catalog = json.loads((GOV / "catalog.json").read_text(encoding="utf-8"))
     bi = next(a for a in catalog["assets"] if a["asset_id"] == "bi.sales_cube")
-    assert bi["materialization"] == "sql_defined_not_runtime_proven"
+    assert bi["materialization"] == "runtime_postgresql"
+    assert bi["status"] == "TESTED"
+    dag = next(a for a in catalog["assets"] if a["asset_id"] == "orch.airflow.dag.smartcommerce_e2e")
+    assert dag["materialization"] == "runtime_wsl"
     lake = next(a for a in catalog["assets"] if a["asset_id"] == "lake.gold_fact_order_line")
     assert lake["materialization"] == "on_disk"
 

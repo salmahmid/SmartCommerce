@@ -104,7 +104,7 @@ Pin démonstration académique locale (loopback, auth obligatoire, anonymat dés
 ## D-011 — Grafana 12.4.17 + reader monitoring
 
 - Date : 2026-12-09
-- Statut : COLLECTIVE VALIDATED · RUNTIME PENDING (pull/deploy Amal)
+- Statut : COLLECTIVE VALIDATED · RUNTIME VALIDATED sur Amal (dashboards Pipeline Quality et Streaming Operations)
 
 Version retenue (hors 11.2.0 / 11.2.10) : **`grafana/grafana:12.4.17`**
 

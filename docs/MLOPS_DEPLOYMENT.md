@@ -1,6 +1,6 @@
 # SmartCommerce — MLOps deployment guide
 
-**Status:** IMPLEMENTED · MLflow 3.18.1 / Superset 4.1.2 / Grafana 12.4.17 RUNTIME VALIDATED (Amal 3.18.B / 3.19) · Airflow **3.4.1 hybrid WSL** RUNTIME VALIDATED for isolated historical DAG (Amal 3.20, D-012) · Compose Airflow profile **not** the validated runtime path
+**Status:** IMPLEMENTED · MLflow 3.18.1 / Superset 4.1.2 / Grafana 12.4.17 RUNTIME VALIDATED · Airflow **3.4.1 hybrid WSL** RUNTIME VALIDATED for historical live DAG and Kafka isolated dry-run DAG (D-012) · Compose Airflow profile **not** the validated runtime path · scripts `start_smartcommerce.sh` / `stop_smartcommerce.sh` (étape 3.21)
 **Étape 3.14:** FIX-01 runtime Python isolation (no host `.venv` symlink); FIX-02 DAG-scoped persist lock; FIX-03 collector modes; FIX-04 Grafana 60s refresh.
 **Étape 3.18.B:** Collective pin MLflow server + `mlflow-skinny` **3.18.1**; custom image `smartcommerce-mlflow:3.18.1` with `psycopg[binary]==3.2.3`; artifact proxy enabled; four historical runs published.
 
@@ -254,15 +254,19 @@ python -m pytest tests/test_mlops_infrastructure.py -q --tb=short
 
 ---
 
-## 13. Future start / stop (do not execute in constrained sessions)
+## 13. Start / stop (hybrid WSL)
 
 ```bash
-cp .env.example .env   # then edit secrets locally
-docker compose --profile streaming up -d
-docker compose --profile streaming stop
-docker compose --profile streaming down    # keep volumes
-# NEVER: docker compose down -v
+cd /home/amald/projects/SmartCommerce
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode bi
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode ml
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode streaming
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode orchestration
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode demo
+bash mlops/infrastructure/scripts/stop_smartcommerce.sh --mode demo
 ```
+
+Ces scripts réutilisent les conteneurs existants, n'exécutent ni pull ni build, ne déclenchent aucun DAG et n'utilisent pas `docker compose down`.
 
 ---
 
@@ -302,10 +306,9 @@ UI: `http://localhost:5000` (loopback). Observed RAM on Amal WSL: MLflow ~2.4–
 
 ## 16. Known limits
 
-- Airflow 2.9.2 / Superset 4.0.2 / Grafana 11.2.0 remain **PROPOSED**; MLflow **3.18.1** is a collective pin **and** runtime-validated on Amal (2026-12-09)
-- Runtime Spark image not built
-- Superset/Grafana **without** business dashboards
-- Historical DAG mode does **not** isolate existing `bronze/retail_stream` from Silver
-- Publish venv has `psycopg` + `mlflow-skinny`; Spark `.venv` unchanged; Airflow still absent from host publish venv
-- Full stack concurrency on Amal WSL: **not claimed**
-- MLflow image is **not** asserted CVE-free; re-review advisories before production claims
+- Runtime Airflow validé : **3.4.1 WSL**, pas l'image Compose historique
+- Runtime Spark image not built ; collector Compose image not built
+- Historical non-isolated mode does **not** isolate existing `bronze/retail_stream` from Silver ; les DAG de référence ont utilisé `execution_mode=isolated`
+- Full stack concurrency on Amal WSL: possible en réutilisant les services déjà sains, sans claim de marge RAM large
+- Kafka DAG de référence : dry-run, pas une publication live
+- MLflow / Grafana / Superset images are **not** asserted CVE-free

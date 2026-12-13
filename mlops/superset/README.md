@@ -6,9 +6,9 @@ Status:
 - Local artefact dry-run: **DRY-RUN VALIDATED** (when executed)
 - Unit tests: **UNIT TESTED**
 - REST bootstrap against `smartcommerce-superset:4.1.2`: **RUNTIME VALIDATED** (8 datasets, 18 charts, 2 dashboards; Amal 2026-12-09)
-- Live PostgreSQL + rendered dashboards: **RUNTIME VALIDATION PENDING**
+- Live PostgreSQL + rendered dashboards: **RUNTIME VALIDATED** on Superset 4.1.2 (Amal)
 
-Superset image pin remains **PROPOSED** (`apache/superset:4.0.2`) — not collectively approved.
+Superset pin: **4.1.2** (D-010), runtime on `127.0.0.1:8088`. Filter one `run_id` during demonstration.
 
 ## Architecture
 

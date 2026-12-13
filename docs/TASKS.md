@@ -15,9 +15,9 @@ Statuts : PROPOSED, IN_PROGRESS, IMPLEMENTED, TESTED, VALIDATED, BLOCKED.
 | 9 | Silver, GX, quarantaine | TESTED | GX succès sur 1 067 371 lignes, quarantaine 0 |
 | 10 | Réconciliation sans double comptage | TESTED | Jeu fichier et scénario Kafka isolé. Le classeur complet n'est pas rejoué en flux |
 | 11 | Interface Gold | TESTED | 1 067 371 lignes, sans KPI. Soumia agrège |
-| 12 | Interfaces Amal | IMPLEMENTED | Scripts, DAG, SQL, métriques. Déploiement non fait |
+| 12 | Interfaces Amal | TESTED | Compose, Airflow 3.4.1 WSL, MLflow, Superset, Grafana, catalogue. DAG historique live et DAG Kafka dry-run isolé. Voir `docs/DEMO_PROCEDURE.md` |
 | 13 | Tests unitaires et d'intégration | TESTED | Scénario Kafka `1 passed in 131.04s`. Suite suivante : `18 passed, 1 skipped in 101.18s` |
 | 14 | Installation | IMPLEMENTED | `docs/INSTALL.md` |
 
 Validation métier des flags : PROPOSED, en attente de Soumia.
-Le flux Kafka local est testé. Le déploiement Airflow, Grafana et le Compose partagé restent à Amal. Les paramètres sont dans `docs/AMAL_STREAM_PARAMETERS.md`.
+Le flux Kafka local est testé. Sur la machine d'Amal, Airflow 3.4.1, Grafana, MLflow, Superset et le Compose partagé sont déployés en topologie hybride WSL. Les paramètres de flux restent dans `docs/AMAL_STREAM_PARAMETERS.md`.

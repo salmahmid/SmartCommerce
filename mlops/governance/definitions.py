@@ -233,7 +233,10 @@ def build_assets() -> list[dict[str, Any]]:
         _asset(
             asset_id="src.kafka_topic_transactions_raw",
             name="Kafka topic smartcommerce.transactions.raw",
-            description="JSON records from JDBC Source connector.",
+            description=(
+                "JSON records from JDBC Source connector. Runtime topology on Amal WSL: "
+                "Kafka local bind. Demo events are an isolated scenario, not historical sales."
+            ),
             asset_type="topic",
             technology="kafka",
             layer="source",
@@ -241,7 +244,7 @@ def build_assets() -> list[dict[str, Any]]:
             status="TESTED",
             classification="CONFIDENTIAL",
             contains_personal_data=True,
-            evidence_reference=["docs/AMAL_STREAM_PARAMETERS.md"],
+            evidence_reference=["docs/AMAL_STREAM_PARAMETERS.md", "docs/MLOPS_DEPLOYMENT.md"],
             materialization="runtime_dependent",
         ),
         _asset(
@@ -442,30 +445,38 @@ def build_assets() -> list[dict[str, Any]]:
         _asset(
             asset_id="bi.sales_cube",
             name="bi.sales_cube",
-            description="BI restitution of Analytics cube (+ run_id). SQL defined; live PG pending.",
+            description=(
+                "BI restitution of Analytics cube (+ run_id) on PostgreSQL smartcommerce_bi. "
+                "Live historical publications retained for amal-historical-validation and "
+                "amal-airflow-3-20-hist-live2. Kafka DAG isolated2 used publication dry-run "
+                "and did not write this table."
+            ),
             asset_type="table",
             technology="postgresql",
             layer="bi",
             owner="amal",
-            status="DRY_RUN_VALIDATED",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["analytics.cube"],
             downstream_assets=[
                 "bi.view.sales_global",
                 "superset.dashboard.sales_performance",
             ],
-            evidence_reference=["mlops/bi/init.sql"],
-            materialization="sql_defined_not_runtime_proven",
+            evidence_reference=["mlops/bi/init.sql", "mlops/bi/publish_to_postgres.py"],
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="bi.ml_predictions",
             name="bi.ml_predictions",
-            description="Benchmark test predictions published for BI/Superset.",
+            description=(
+                "Benchmark test predictions published for BI/Superset. Live historical "
+                "publication rows retained for both historical run_ids."
+            ),
             asset_type="table",
             technology="postgresql",
             layer="bi",
             owner="amal",
-            status="DRY_RUN_VALIDATED",
+            status="TESTED",
             classification="INTERNAL",
             primary_key="(run_id, model_name, target_date)",
             upstream_assets=[
@@ -474,160 +485,205 @@ def build_assets() -> list[dict[str, Any]]:
                 "ml.pred.random_forest",
             ],
             downstream_assets=["superset.dashboard.sales_forecasting"],
-            evidence_reference=["mlops/bi/init.sql"],
-            materialization="sql_defined_not_runtime_proven",
+            evidence_reference=["mlops/bi/init.sql", "mlops/bi/publish_to_postgres.py"],
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="bi.next_day_forecast",
             name="bi.next_day_forecast",
-            description="Final model next-day forecast row per run_id.",
+            description=(
+                "Final model next-day forecast row per run_id. Retained historical "
+                "publications use the selected random_forest model."
+            ),
             asset_type="table",
             technology="postgresql",
             layer="bi",
             owner="amal",
-            status="DRY_RUN_VALIDATED",
+            status="TESTED",
             classification="INTERNAL",
             primary_key="run_id",
             upstream_assets=["ml.final_model", "ml.metrics_json"],
             downstream_assets=["superset.dashboard.sales_forecasting"],
-            materialization="sql_defined_not_runtime_proven",
+            evidence_reference=["mlops/bi/init.sql", "mlops/bi/publish_to_postgres.py"],
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="bi.view.sales_global",
             name="bi.sales_global view",
-            description="grouping_level=7 view — filter one run_id.",
+            description="grouping_level=7 view — filter one run_id. Materialized on live PostgreSQL.",
             asset_type="view",
             technology="postgresql",
             layer="bi",
             owner="amal",
-            status="IMPLEMENTED",
+            status="TESTED",
             upstream_assets=["bi.sales_cube"],
             evidence_reference=["mlops/bi/init.sql"],
-            materialization="sql_defined_not_runtime_proven",
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="ops.pipeline_metrics",
             name="public.pipeline_metrics",
-            description="Aggregate pipeline counts only — Grafana quality panels.",
+            description=(
+                "Aggregate pipeline counts only — Grafana quality panels. Historical "
+                "publication row retained from the live historical DAG."
+            ),
             asset_type="table",
             technology="postgresql",
             layer="ops",
             owner="amal",
-            status="DRY_RUN_VALIDATED",
+            status="TESTED",
             classification="INTERNAL",
             primary_key="generated_at",
             upstream_assets=["lake.bronze_batch", "lake.silver_accepted", "lake.gold_fact_order_line"],
             downstream_assets=["grafana.dashboard.pipeline_quality"],
             evidence_reference=["reports/ops/pipeline_metrics.json", "mlops/bi/init.sql"],
-            materialization="sql_defined_not_runtime_proven",
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="ops.streaming_health",
             name="monitoring.streaming_health",
-            description="Operational Kafka/Connect observations. Schema proposed file — not applied.",
+            description=(
+                "Operational Kafka/Connect observations. Schema applied on smartcommerce_bi. "
+                "Host collector publishes connector RUNNING / collection_status ok. "
+                "kafka_protocol_healthy, consumer_lag and last_ingestion_at stay NULL "
+                "until Spark lag instrumentation is collectively approved."
+            ),
             asset_type="table",
             technology="postgresql",
             layer="ops",
             owner="amal",
-            status="PROPOSED",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["src.kafka_topic_transactions_raw", "ops.collector.streaming_health"],
             downstream_assets=["grafana.dashboard.streaming_ops"],
-            evidence_reference=["mlops/monitoring/streaming_health_schema.sql"],
-            materialization="sql_defined_not_runtime_proven",
+            evidence_reference=[
+                "mlops/monitoring/streaming_health_schema.sql",
+                "mlops/infrastructure/scripts/collector_local.sh",
+            ],
+            materialization="runtime_postgresql",
         ),
         _asset(
             asset_id="ops.collector.streaming_health",
             name="Streaming health collector",
-            description="Read-only Connect status + Kafka TCP probe.",
+            description=(
+                "Host loop collector (publication venv), 60s, connector "
+                "smartcommerce-transactions-raw. Compose collector image remains BUILD PENDING. "
+                "Read-only Connect status + Kafka TCP probe; no Spark/Delta scan."
+            ),
             asset_type="service",
             technology="python",
             layer="ops",
             owner="amal",
-            status="UNIT_TESTED",
+            status="TESTED",
             classification="INTERNAL",
-            evidence_reference=["mlops/monitoring/collect_streaming_health.py"],
-            materialization="code_defined",
+            evidence_reference=[
+                "mlops/monitoring/collector.py",
+                "mlops/infrastructure/scripts/collector_local.sh",
+            ],
+            materialization="host_loop",
         ),
         _asset(
             asset_id="superset.dashboard.sales_performance",
             name="Superset Sales Performance",
-            description="Internal manifest + SQL datasets — import pending.",
+            description=(
+                "Superset 4.1.2 dashboard on http://127.0.0.1:8088. Datasource uses "
+                "bi_superset_reader. Filter one run_id before reading KPIs."
+            ),
             asset_type="dashboard",
             technology="superset",
             layer="bi",
             owner="amal",
-            status="PROVISIONING_VALIDATION_PENDING",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["bi.sales_cube", "bi.view.sales_global"],
             evidence_reference=["mlops/superset/dashboards/sales_performance.json"],
-            materialization="manifest_only",
+            materialization="runtime_ui",
         ),
         _asset(
             asset_id="superset.dashboard.sales_forecasting",
             name="Superset Sales Forecasting",
+            description="Superset 4.1.2 forecasting dashboard. Filter one publication run_id.",
             asset_type="dashboard",
             technology="superset",
             layer="bi",
             owner="amal",
-            status="PROVISIONING_VALIDATION_PENDING",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["bi.ml_predictions", "bi.next_day_forecast"],
             evidence_reference=["mlops/superset/dashboards/sales_forecasting.json"],
-            materialization="manifest_only",
+            materialization="runtime_ui",
         ),
         _asset(
             asset_id="grafana.dashboard.pipeline_quality",
             name="Grafana Pipeline Quality",
+            description="Grafana 12.4.17 dashboard uid sc-pipeline-quality on http://127.0.0.1:3000.",
             asset_type="dashboard",
             technology="grafana",
             layer="ops",
             owner="amal",
-            status="PROVISIONING_VALIDATION_PENDING",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["ops.pipeline_metrics"],
             evidence_reference=["mlops/monitoring/grafana/dashboards/pipeline_quality.json"],
-            materialization="manifest_only",
+            materialization="runtime_ui",
         ),
         _asset(
             asset_id="grafana.dashboard.streaming_ops",
             name="Grafana Streaming Operations",
+            description=(
+                "Grafana 12.4.17 dashboard uid sc-streaming-ops. Connect/TCP/RUNNING "
+                "panels use collected values. Protocol, lag and last ingestion stay "
+                "No data while those columns remain NULL."
+            ),
             asset_type="dashboard",
             technology="grafana",
             layer="ops",
             owner="amal",
-            status="PROVISIONING_VALIDATION_PENDING",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["ops.streaming_health"],
             evidence_reference=["mlops/monitoring/grafana/dashboards/streaming_operations.json"],
-            materialization="manifest_only",
+            materialization="runtime_ui",
         ),
         _asset(
             asset_id="mlflow.experiment.smartcommerce",
             name="MLflow tracking experiment",
-            description="Logical runs prepared; live tracking server pending.",
+            description=(
+                "Live MLflow 3.18.1 at http://127.0.0.1:5000, experiment "
+                "smartcommerce-sales-forecast. Eight FINISHED runs: four for "
+                "amal-historical-validation and four for amal-airflow-3-20-hist-live2. "
+                "Kafka isolated dry-run did not create new tracking runs."
+            ),
             asset_type="experiment",
             technology="mlflow",
             layer="ml",
             owner="amal",
-            status="DRY_RUN_VALIDATED",
+            status="TESTED",
             classification="INTERNAL",
             upstream_assets=["ml.metrics_json", "ml.final_model", "ml.pred.random_forest"],
-            evidence_reference=["mlops/mlflow/tracking_manifest.py"],
-            materialization="code_defined",
+            evidence_reference=["mlops/mlflow/tracking_manifest.py", "mlops/mlflow/track_experiment.py"],
+            materialization="runtime_tracking",
         ),
         _asset(
             asset_id="orch.airflow.dag.smartcommerce_e2e",
             name="Airflow DAG smartcommerce_e2e",
-            description="Orchestration only — not a data transformation.",
+            description=(
+                "Orchestration only — not a data transformation. Airflow 3.4.1 on WSL "
+                "LocalExecutor, UI 127.0.0.1:8080. Validated modes: historical+isolated+live "
+                "and kafka+isolated+dry-run. Compose orchestration profile is not the "
+                "Amal runtime path."
+            ),
             asset_type="dag",
             technology="airflow",
             layer="orchestration",
             owner="amal",
-            status="UNIT_TESTED",
+            status="TESTED",
             classification="INTERNAL",
-            evidence_reference=["mlops/airflow/dags/smartcommerce_e2e.py"],
-            materialization="code_defined",
+            evidence_reference=[
+                "mlops/airflow/dags/smartcommerce_e2e.py",
+                "mlops/infrastructure/scripts/airflow_local_start.sh",
+            ],
+            materialization="runtime_wsl",
         ),
         _asset(
             asset_id="gov.catalog",
@@ -676,20 +732,20 @@ def build_lineage_edges() -> list[dict[str, Any]]:
         e("lake.gold_fact_order_line", "ml.pred.random_forest", "benchmark_forecast", "soumia", "analytics_ml/forecast.py"),
         e("lake.gold_fact_order_line", "ml.metrics_json", "evaluate_and_select", "soumia", "analytics_ml/forecast.py"),
         e("ml.metrics_json", "ml.final_model", "retrain_selected_on_eligible_dates", "soumia", "docs/ANALYTICS_ML_OUTPUT_CONTRACT.md"),
-        e("ml.final_model", "bi.next_day_forecast", "publish_next_day", "amal", "mlops/bi/publish_to_postgres.py", "DRY_RUN_VALIDATED"),
-        e("analytics.cube", "bi.sales_cube", "publish_cube", "amal", "mlops/bi/publish_to_postgres.py", "DRY_RUN_VALIDATED"),
-        e("ml.pred.seasonal_lag_7", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "DRY_RUN_VALIDATED"),
-        e("ml.pred.linear_regression", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "DRY_RUN_VALIDATED"),
-        e("ml.pred.random_forest", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "DRY_RUN_VALIDATED"),
-        e("bi.sales_cube", "bi.view.sales_global", "sql_view_level_7", "amal", "mlops/bi/init.sql", "IMPLEMENTED"),
-        e("bi.sales_cube", "superset.dashboard.sales_performance", "bi_dashboard_consume", "amal", "mlops/superset/", "PROVISIONING_VALIDATION_PENDING"),
-        e("bi.ml_predictions", "superset.dashboard.sales_forecasting", "bi_dashboard_consume", "amal", "mlops/superset/", "PROVISIONING_VALIDATION_PENDING"),
-        e("bi.next_day_forecast", "superset.dashboard.sales_forecasting", "bi_dashboard_consume", "amal", "mlops/superset/", "PROVISIONING_VALIDATION_PENDING"),
-        e("ml.metrics_json", "mlflow.experiment.smartcommerce", "track_logical_runs", "amal", "mlops/mlflow/track_experiment.py", "DRY_RUN_VALIDATED"),
-        e("ml.final_model", "mlflow.experiment.smartcommerce", "track_logical_runs", "amal", "mlops/mlflow/track_experiment.py", "DRY_RUN_VALIDATED"),
-        e("ops.pipeline_metrics", "grafana.dashboard.pipeline_quality", "ops_dashboard_consume", "amal", "mlops/monitoring/grafana/", "PROVISIONING_VALIDATION_PENDING"),
-        e("ops.collector.streaming_health", "ops.streaming_health", "collect_publish_health", "amal", "mlops/monitoring/collect_streaming_health.py", "UNIT_TESTED"),
-        e("ops.streaming_health", "grafana.dashboard.streaming_ops", "ops_dashboard_consume", "amal", "mlops/monitoring/grafana/", "PROVISIONING_VALIDATION_PENDING"),
+        e("ml.final_model", "bi.next_day_forecast", "publish_next_day", "amal", "mlops/bi/publish_to_postgres.py", "TESTED"),
+        e("analytics.cube", "bi.sales_cube", "publish_cube", "amal", "mlops/bi/publish_to_postgres.py", "TESTED"),
+        e("ml.pred.seasonal_lag_7", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "TESTED"),
+        e("ml.pred.linear_regression", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "TESTED"),
+        e("ml.pred.random_forest", "bi.ml_predictions", "publish_benchmark_predictions", "amal", "mlops/bi/publish_to_postgres.py", "TESTED"),
+        e("bi.sales_cube", "bi.view.sales_global", "sql_view_level_7", "amal", "mlops/bi/init.sql", "TESTED"),
+        e("bi.sales_cube", "superset.dashboard.sales_performance", "bi_dashboard_consume", "amal", "mlops/superset/", "TESTED"),
+        e("bi.ml_predictions", "superset.dashboard.sales_forecasting", "bi_dashboard_consume", "amal", "mlops/superset/", "TESTED"),
+        e("bi.next_day_forecast", "superset.dashboard.sales_forecasting", "bi_dashboard_consume", "amal", "mlops/superset/", "TESTED"),
+        e("ml.metrics_json", "mlflow.experiment.smartcommerce", "track_logical_runs", "amal", "mlops/mlflow/track_experiment.py", "TESTED"),
+        e("ml.final_model", "mlflow.experiment.smartcommerce", "track_logical_runs", "amal", "mlops/mlflow/track_experiment.py", "TESTED"),
+        e("ops.pipeline_metrics", "grafana.dashboard.pipeline_quality", "ops_dashboard_consume", "amal", "mlops/monitoring/grafana/", "TESTED"),
+        e("ops.collector.streaming_health", "ops.streaming_health", "collect_publish_health", "amal", "mlops/infrastructure/scripts/collector_local.sh", "TESTED"),
+        e("ops.streaming_health", "grafana.dashboard.streaming_ops", "ops_dashboard_consume", "amal", "mlops/monitoring/grafana/", "TESTED"),
         # Orchestration (not transformation)
         e(
             "orch.airflow.dag.smartcommerce_e2e",
@@ -697,7 +753,7 @@ def build_lineage_edges() -> list[dict[str, Any]]:
             "orchestrates_task",
             "amal",
             "mlops/airflow/dags/smartcommerce_e2e.py",
-            "UNIT_TESTED",
+            "TESTED",
             "orchestration",
         ),
         e(
@@ -706,7 +762,7 @@ def build_lineage_edges() -> list[dict[str, Any]]:
             "orchestrates_task",
             "amal",
             "mlops/airflow/dags/smartcommerce_e2e.py",
-            "UNIT_TESTED",
+            "TESTED",
             "orchestration",
         ),
     ]
@@ -721,10 +777,10 @@ def threat_model_entries() -> list[dict[str, Any]]:
             "scenario": "Committed or shared .env credentials",
             "impact": "high",
             "likelihood": "medium",
-            "existing": ".gitignore blocks .env; examples use CHANGE_ME",
+            "existing": ".gitignore blocks .env; local .env mode 600; examples use CHANGE_ME",
             "proposed": "secret manager / sealed local vault for demo machines",
             "owner": "amal",
-            "status": "PROPOSED",
+            "status": "TESTED",
         },
         {
             "id": "T02",
@@ -732,10 +788,10 @@ def threat_model_entries() -> list[dict[str, Any]]:
             "scenario": "Unauthorized read of Delta / Kafka payloads with Customer ID",
             "impact": "high",
             "likelihood": "medium",
-            "existing": "WSL local paths; no public exposure by default",
-            "proposed": "filesystem ACLs; BI reader roles without raw/customer columns",
+            "existing": "WSL local paths; BI readers have no SELECT on public.raw",
+            "proposed": "filesystem ACLs on Delta lakehouse paths; encryption at rest not demonstrated",
             "owner": "amal",
-            "status": "PROPOSED",
+            "status": "TESTED",
         },
         {
             "id": "T03",
@@ -743,10 +799,10 @@ def threat_model_entries() -> list[dict[str, Any]]:
             "scenario": "Services bound beyond localhost",
             "impact": "high",
             "likelihood": "low",
-            "existing": "Compose HOST_BIND=127.0.0.1 proposed",
+            "existing": "Compose ports observed on 127.0.0.1 only: 5433/5434/9092/8083/5000/8088/3000; Airflow API 127.0.0.1:8080",
             "proposed": "verify bind on every machine; no internet exposure",
             "owner": "amal",
-            "status": "STATIC_VALIDATED",
+            "status": "TESTED",
         },
         {
             "id": "T04",
@@ -765,10 +821,10 @@ def threat_model_entries() -> list[dict[str, Any]]:
             "scenario": "SQL injection / over-privileged BI user",
             "impact": "high",
             "likelihood": "medium",
-            "existing": "parameterized publishers; proposed reader roles",
-            "proposed": "apply proposed_roles.sql after collective validation",
+            "existing": "bi_superset_reader and bi_grafana_reader LOGIN NOSUPERUSER; SELECT-only grants verified",
+            "proposed": "parameterized SQL review of every dashboard dataset",
             "owner": "amal",
-            "status": "PROPOSED",
+            "status": "TESTED",
         },
         {
             "id": "T06",
@@ -842,9 +898,9 @@ def threat_model_entries() -> list[dict[str, Any]]:
             "scenario": "Dashboards expose public.raw or customer-level data",
             "impact": "high",
             "likelihood": "low",
-            "existing": "datasets target aggregates; access matrix forbids raw",
-            "proposed": "enforce reader grants without raw; UI review",
+            "existing": "Superset/Grafana datasources use reader roles; readers cannot SELECT public.raw",
+            "proposed": "human UI review that dashboards remain aggregate-only",
             "owner": "amal",
-            "status": "PROPOSED",
+            "status": "TESTED",
         },
     ]

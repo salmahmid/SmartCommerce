@@ -2,7 +2,7 @@
 
 Status:
 
-- Pipeline metrics publisher (`publish_metrics.py`): **IMPLEMENTED** (prior) · dry-run validated
+- Pipeline metrics publisher (`publish_metrics.py`): **TESTED** live historical snapshot `2026-12-12T22:43:00Z`
 - Streaming health collector / publisher / schema: **IMPLEMENTED** (files)
 - Grafana dashboards JSON: **IMPLEMENTED** · dry-run validated offline
 - Live Grafana / Kafka / Connect / Postgres: **RUNTIME VALIDATED** on Amal 3.20 (collector host loop, not a new collector image)

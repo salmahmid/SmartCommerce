@@ -38,3 +38,12 @@ Source locale : `data/raw/online_retail_II.xlsx`. Le classeur et le zip sont ign
 - `docs/TASKS.md` — tâches et statuts.
 - `docs/STATUS.md` — preuves d'exécution.
 - `docs/INSTALL.md` — installation et commandes.
+- `docs/DEMO_PROCEDURE.md` — démonstration Amal.
+- `docs/EVIDENCE_INDEX.md` — index des preuves.
+- `docs/AMAL_CONTRIBUTION.md` — contribution individuelle Amal.
+
+## Machine Amal observée le 13 décembre 2026
+
+Les paragraphes ci-dessus décrivent le contexte initial Salma. Ils ne sont pas réécrits.
+
+Amal travaille sur Ubuntu 22.04 WSL2 AMD64, dépôt `/home/amald/projects/SmartCommerce`, branche `feature/amal-mlops-bi`. Airflow 3.4.1 est installé dans `~/.venvs/smartcommerce-airflow`. Spark reste dans `.venv`. La publication MLOps utilise `~/.venvs/smartcommerce-mlops-publish`. Le Compose partagé `smartcommerce` est déployé localement. `main` n'est pas fusionné.

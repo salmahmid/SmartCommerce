@@ -108,9 +108,26 @@ Images exécutées en `linux/arm64` : `postgres:16-alpine`, `apache/kafka:3.9.1`
 
 Les conteneurs étrangers étaient encore là après le test : `maintidoc-postgres` sur 5432, `e2s-security-platform-backend-1`, son Postgres et Valkey, et les conteneurs `permis_axel` qui redémarrent déjà. Aucun n'a été arrêté.
 
-## Encore ouvert
+## Encore ouvert au 6 décembre 2026
 
 - Le classeur complet n'a pas été publié dans Kafka. Le double chemin sur 1 067 371 lignes n'est pas demandé pour cette démo.
 - Les règles métier restent `silver-rules-v1-proposed`. Soumia ne les a pas validées.
-- Airflow, Grafana, MLflow, Superset et le Compose partagé ne sont pas déployés.
-- L'image Connect n'a pas été exécutée en AMD64 sur cette machine.
+- Airflow, Grafana, MLflow, Superset et le Compose partagé n'étaient pas déployés sur la machine Salma.
+- L'image Connect n'a pas été exécutée en AMD64 sur la machine Salma.
+
+## Amal — finalisation 3.21, 13 décembre 2026
+
+Constat WSL, sans relancer les traitements déjà validés.
+
+- HEAD initial de session : `3d1bbfc20d83cfd7aaee41e3b692203e5f0bbc0d` sur `feature/amal-mlops-bi`.
+- PostgreSQL 16.16 healthy. Services Compose : Kafka, Connect, MLflow, Superset, Grafana healthy. Ports observés sur `127.0.0.1`.
+- Airflow 3.4.1 : API, scheduler et DAG processor actifs. Triggerer non démarré.
+- Collector hôte actif, intervalle 60 s. Connecteur `smartcommerce-transactions-raw` RUNNING.
+- DAG historique `amal-airflow-3-20-hist-live2` toujours success. Publication live conservée : cube 1780, prédictions 321, prévision 1.
+- DAG Kafka `amal-airflow-3-20c-kafka-isolated2` toujours success. Dry-run : aucune nouvelle ligne BI/MLflow.
+- MLflow : 8 runs FINISHED.
+- Catalogue : 28 assets, 60 colonnes, 30 relations.
+- Scripts : `mlops/infrastructure/scripts/start_smartcommerce.sh` et `stop_smartcommerce.sh`.
+- Réserve disque 14 Gio respectée. Aucune image, conteneur ou volume supprimé.
+
+Limites encore ouvertes : lag Spark non instrumenté ; règles métier PROPOSED ; RGPD non certifié ; fusion `main` non faite.

@@ -113,7 +113,11 @@ Local commands:
 ```bash
 bash mlops/infrastructure/scripts/airflow_local_start.sh
 bash mlops/infrastructure/scripts/airflow_local_stop.sh
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode orchestration
+bash mlops/infrastructure/scripts/stop_smartcommerce.sh --mode orchestration
 ```
+
+Do not trigger a DAG from the start scripts. Demonstration reuses the retained runs listed above.
 
 ## Decision
 

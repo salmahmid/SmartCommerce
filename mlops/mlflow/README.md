@@ -7,7 +7,7 @@ Status:
 | Manifest + CLI | **IMPLEMENTED** |
 | Unit tests | **UNIT TESTED** |
 | Historical artefact dry-run | **DRY-RUN VALIDATED** |
-| Live MLflow server publish | **RUNTIME VALIDATED** (Amal 2026-12-09, MLflow 3.18.1, four historical runs) |
+| Live MLflow server publish | **RUNTIME VALIDATED** (MLflow 3.18.1). Eight FINISHED runs: four `amal-historical-validation` + four `amal-airflow-3-20-hist-live2` |
 | Model Registry / `mlflow.spark.log_model` | **not implemented** |
 
 ## Roles

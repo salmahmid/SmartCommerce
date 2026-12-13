@@ -1,6 +1,6 @@
 # SmartCommerce infrastructure (Amal)
 
-Status: **IMPLEMENTED** (files) · **STATIC VALIDATED** (`docker compose config`) · **BUILD PENDING** (runtime image) · **RUNTIME VALIDATION PENDING**
+Status: **IMPLEMENTED** · **STATIC VALIDATED** · Compose services **RUNTIME VALIDATED** on Amal WSL · runtime image **BUILD PENDING** · Airflow runtime = host venv 3.4.1, not the Compose orchestration profile
 
 This module owns the **root** Compose stack (`smartcommerce`), distinct from Salma’s isolated demo `smartcommerce-salma-stream`.
 
@@ -16,6 +16,10 @@ This module owns the **root** Compose stack (`smartcommerce`), distinct from Sal
 | `postgres/init/` | First-boot roles, source `raw` table, BI schema apply |
 | `scripts/validate_compose.sh` | Static Compose validation |
 | `scripts/preflight_deployment.sh` | Read-only deployment checks |
+| `scripts/start_smartcommerce.sh` | Hybrid start: bi / ml / streaming / orchestration / demo |
+| `scripts/stop_smartcommerce.sh` | Hybrid stop without `compose down` |
+| `scripts/airflow_local_start.sh` | Local Airflow 3.4.1 processes |
+| `scripts/collector_local.sh` | Host streaming-health collector loop |
 | `scripts/init_jdbc_connector.sh` | Idempotent JDBC connector upsert |
 | `scripts/apply_bi_schema.sh` | Host-side BI schema re-apply (existing volumes) |
 | `superset/` | Minimal config + bootstrap (no dashboards) |
@@ -42,14 +46,13 @@ bash mlops/infrastructure/scripts/validate_compose.sh
 bash mlops/infrastructure/scripts/preflight_deployment.sh
 ```
 
-## Future start (do not run in storage-constrained sessions)
+## Daily start / stop
 
 ```bash
-# Example only — requires a local .env that is never committed
-docker compose --profile streaming up -d
-docker compose --profile bi --profile monitoring up -d
-docker compose --profile mlops up -d
-docker compose --profile orchestration --profile mlops up -d
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode demo --plan-only
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode demo
+bash mlops/infrastructure/scripts/stop_smartcommerce.sh --mode demo --plan-only
+bash mlops/infrastructure/scripts/stop_smartcommerce.sh --mode demo
 ```
 
-Non-destructive stop: `docker compose --profile <name> stop` or `down` **without** `-v`.
+Never `docker compose down -v`. The stop script uses `docker compose stop` and leaves volumes in place.

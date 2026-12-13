@@ -28,7 +28,10 @@ def build_catalog_document() -> dict[str, Any]:
         "notes": [
             "Lightweight academic catalog — not OpenMetadata/Atlas.",
             "No individual Customer ID values are stored.",
-            "SQL-defined PostgreSQL objects are not claimed runtime-materialized.",
+            "BI/monitoring PostgreSQL objects were materialized and published on Amal WSL for the retained historical runs.",
+            "Airflow orchestration edges are not data transformations.",
+            "Kafka isolated counts are a demonstration scenario, not historical sales.",
+            "Amal topology: Compose services on 127.0.0.1; Airflow 3.4.1 and collector on the WSL host.",
             "Cahier des charges PDF was not found in the project tree (only unrelated venv PDFs).",
         ],
         "assets": assets,

@@ -2,10 +2,10 @@
 
 Status:
 
-- Schema SQL (`init.sql`): **IMPLEMENTED — RUNTIME VALIDATION PENDING**
+- Schema SQL (`init.sql`): **TESTED** on PostgreSQL 16.16 `smartcommerce_bi`
 - Publication scripts: **IMPLEMENTED**
 - Unit tests / dry-run on historical artefacts: **UNIT TESTED**
-- Live PostgreSQL insert: **RUNTIME VALIDATION PENDING** (psycopg absent; no DB started)
+- Live PostgreSQL insert: **TESTED** for `amal-historical-validation` and `amal-airflow-3-20-hist-live2` (1780 / 321 / 1). Kafka isolated DAG stayed dry-run.
 
 ## Architecture
 

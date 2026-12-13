@@ -138,7 +138,7 @@
       "transformation": "publish_next_day",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/publish_to_postgres.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -147,7 +147,7 @@
       "transformation": "publish_cube",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/publish_to_postgres.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -156,7 +156,7 @@
       "transformation": "publish_benchmark_predictions",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/publish_to_postgres.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -165,7 +165,7 @@
       "transformation": "publish_benchmark_predictions",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/publish_to_postgres.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -174,7 +174,7 @@
       "transformation": "publish_benchmark_predictions",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/publish_to_postgres.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -183,7 +183,7 @@
       "transformation": "sql_view_level_7",
       "responsible_member": "amal",
       "implementation_reference": "mlops/bi/init.sql",
-      "validation_status": "IMPLEMENTED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -192,7 +192,7 @@
       "transformation": "bi_dashboard_consume",
       "responsible_member": "amal",
       "implementation_reference": "mlops/superset/",
-      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -201,7 +201,7 @@
       "transformation": "bi_dashboard_consume",
       "responsible_member": "amal",
       "implementation_reference": "mlops/superset/",
-      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -210,7 +210,7 @@
       "transformation": "bi_dashboard_consume",
       "responsible_member": "amal",
       "implementation_reference": "mlops/superset/",
-      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -219,7 +219,7 @@
       "transformation": "track_logical_runs",
       "responsible_member": "amal",
       "implementation_reference": "mlops/mlflow/track_experiment.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -228,7 +228,7 @@
       "transformation": "track_logical_runs",
       "responsible_member": "amal",
       "implementation_reference": "mlops/mlflow/track_experiment.py",
-      "validation_status": "DRY_RUN_VALIDATED",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -237,7 +237,7 @@
       "transformation": "ops_dashboard_consume",
       "responsible_member": "amal",
       "implementation_reference": "mlops/monitoring/grafana/",
-      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -245,8 +245,8 @@
       "target_asset_id": "ops.streaming_health",
       "transformation": "collect_publish_health",
       "responsible_member": "amal",
-      "implementation_reference": "mlops/monitoring/collect_streaming_health.py",
-      "validation_status": "UNIT_TESTED",
+      "implementation_reference": "mlops/infrastructure/scripts/collector_local.sh",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -255,7 +255,7 @@
       "transformation": "ops_dashboard_consume",
       "responsible_member": "amal",
       "implementation_reference": "mlops/monitoring/grafana/",
-      "validation_status": "PROVISIONING_VALIDATION_PENDING",
+      "validation_status": "TESTED",
       "relation_kind": "transformation"
     },
     {
@@ -264,7 +264,7 @@
       "transformation": "orchestrates_task",
       "responsible_member": "amal",
       "implementation_reference": "mlops/airflow/dags/smartcommerce_e2e.py",
-      "validation_status": "UNIT_TESTED",
+      "validation_status": "TESTED",
       "relation_kind": "orchestration"
     },
     {
@@ -273,7 +273,7 @@
       "transformation": "orchestrates_task",
       "responsible_member": "amal",
       "implementation_reference": "mlops/airflow/dags/smartcommerce_e2e.py",
-      "validation_status": "UNIT_TESTED",
+      "validation_status": "TESTED",
       "relation_kind": "orchestration"
     }
   ]

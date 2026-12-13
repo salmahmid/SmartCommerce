@@ -71,7 +71,21 @@ Les contrôles structurels envoient la ligne en quarantaine. Les anomalies méti
 
 Le détail des règles est dans `docs/DATA_CONTRACT.md`. Tant que l'équipe ne les a pas validées, leur version est `silver-rules-v1-proposed`.
 
+## Couche MLOps validée sur la machine d'Amal
+
+Après Gold, Soumia produit le cube et les prévisions. Amal publie ces agrégats, orchestre le DAG et expose les interfaces.
+
+```text
+Online Retail II → Batch / Kafka → Bronze → Silver → Gold
+        → Analytics / ML
+        → Publication BI PostgreSQL / MLflow / Grafana
+```
+
+Topologie Amal : PostgreSQL, Kafka, Connect, MLflow, Superset et Grafana dans Compose `smartcommerce`, liés à `127.0.0.1`. Airflow 3.4.1 et le collector tournent sur l'hôte WSL. Le profil Compose `orchestration` n'est pas le runtime Airflow utilisé pour la démonstration.
+
+Deux modes DAG ont été validés : historique isolé avec publication live, et Kafka isolé avec publication dry-run. Les chemins isolés sont sous `data/tmp/airflow_runs/<run_id>/`. Les tables historiques restent inchangées.
+
 ## Ce qui n'est pas dans ce dépôt
 
 - Agrégats de chiffre d'affaires, RFM, segmentation : Soumia, à partir de `gold/fact_order_line`.
-- Orchestration déployée, dashboards, MLflow, Superset : Amal. Les commandes, le DAG proposé, le SQL Grafana et le dictionnaire de métriques sont dans `scripts/` et `data_engineering/ops/`.
+- Les modules Salma et Soumia restent propriétaires de leurs contrats. Amal ne les a pas modifiés pendant la finalisation 3.21.

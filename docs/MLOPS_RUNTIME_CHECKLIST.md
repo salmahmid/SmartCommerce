@@ -1,7 +1,7 @@
 # SmartCommerce — MLOps Runtime Checklist
 
-**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés** (3.18.B / 3.19). Étape 3.20 Amal : Airflow 3.4.1 WSL + Kafka/Connect + collector + Lambda isolé + DAG historique isolé **exécutés**. Étape 3.20.C : DAG Kafka isolé dry-run `amal-airflow-3-20c-kafka-isolated2` **exécuté**.
-**Date:** 2026-12-12 · **Owner:** Amal
+**Status:** Checklist opérationnelle — MLflow 3.18.1 + Superset 4.1.2 + Grafana 12.4.17 **exécutés**. Étape 3.20/3.20.C : Airflow 3.4.1 WSL, Kafka/Connect, collector, Lambda isolé, DAG historique live, DAG Kafka dry-run **exécutés**. Étape 3.21 : catalogue, scripts start/stop, procédure de démonstration.
+**Date:** 2026-12-13 · **Owner:** Amal
 
 Each step lists prerequisites, commands, expected result, verification, stop criteria, and non-destructive resume.
 
@@ -198,9 +198,9 @@ Ne pas provoquer cet échec réel durant les sessions offline.
 
 ### 17. Validation de la démonstration
 
-- **Prérequis:** Étapes 8–16 ciblées selon scénario
-- **Commandes:** Parcours UI BI + MLflow + Grafana + gouvernance HTML
-- **Attendu:** Story bout-en-bout sans secrets exposés
-- **Vérification:** Checklist sign-off équipe
+- **Prérequis:** Étapes 8–16 ciblées selon scénario ; résultats déjà calculés
+- **Commandes:** `docs/DEMO_PROCEDURE.md` ; `start_smartcommerce.sh --mode demo`
+- **Attendu:** Story bout-en-bout sans secrets exposés ; aucun DAG relancé pendant la soutenance sauf décision explicite
+- **Vérification:** Checklist sign-off équipe ; captures catalogue encore à confirmer par Amal
 - **Arrêt:** Donnée incorrecte / run_id multiple non filtré
 - **Reprise:** Corriger publish; documenter écart; pas de rebuild dataset source

@@ -96,19 +96,31 @@ Le résultat du 6 décembre 2026 est dans `reports/ops/lambda_scenario_observed.
 
 ## Amal
 
-Commandes : `scripts/`. Paramètres du flux testé : `docs/AMAL_STREAM_PARAMETERS.md`. DAG proposé, non déployé : `data_engineering/ops/airflow/smartcommerce_pipeline.py`. SQL Grafana proposé : `data_engineering/ops/grafana/pipeline_metrics.sql`.
+Branche `feature/amal-mlops-bi`. Topologie validée sur WSL : Compose `smartcommerce` en local, Airflow 3.4.1 et collector sur l'hôte.
 
-Le connecteur exécuté est décrit par `data_engineering/ops/kafka_connect/jdbc_source.local.template.json`. Le fichier `jdbc_source.proposed.json` reste une proposition non exécutée.
+Démarrage / arrêt quotidiens :
 
-Le 5 décembre 2026, le port hôte 5432 était déjà publié par le conteneur Postgres `maintidoc-postgres`, qui n'appartient pas à SmartCommerce. Ne pas l'arrêter. La pile de test publie PostgreSQL sur 5433.
+```bash
+cd /home/amald/projects/SmartCommerce
+bash mlops/infrastructure/scripts/start_smartcommerce.sh --mode demo
+bash mlops/infrastructure/scripts/stop_smartcommerce.sh --mode demo
+```
 
-Le Compose partagé n'a pas été modifié.
+Interfaces : Airflow `http://127.0.0.1:8080`, Superset `http://127.0.0.1:8088`, Grafana `http://127.0.0.1:3000`, MLflow `http://127.0.0.1:5000`.
 
-## Non testé
+Démonstration : `docs/DEMO_PROCEDURE.md`. Preuves : `docs/EVIDENCE_INDEX.md`. Catalogue : `mlops/governance/ui/index.html`.
 
-- Le rejeu des 1 067 371 lignes dans Kafka. Le scénario Lambda utilise neuf identifiants de démo.
-- L'exécution AMD64 du connecteur. Les manifestes contiennent `linux/amd64` ; cette machine a exécuté `linux/arm64`.
-- Le déploiement Airflow, Grafana, MLflow et Superset.
+Le DAG historique `amal-airflow-3-20-hist-live2` a publié en live. Le DAG Kafka `amal-airflow-3-20c-kafka-isolated2` a tourné en dry-run. Les événements Kafka de démo ne sont pas des ventes historiques.
+
+Le 5 décembre 2026, le port hôte 5432 était déjà publié par un Postgres étranger. Ne pas l'arrêter. SmartCommerce publie PostgreSQL sur 5433 et 5434.
+
+## Limites restantes
+
+- Le classeur complet n'a pas été rejoué dans Kafka.
+- Le DAG Kafka de référence est un scénario isolé en dry-run.
+- Lag Spark, protocole Kafka et `last_ingestion_at` restent non instrumentés.
+- Aucune conformité RGPD n'est déclarée. Customer ID n'est pas anonymisé.
+- La fusion dans `main` et les livrables collectifs restent à organiser par l'équipe.
 
 ## Données qui restent locales
 

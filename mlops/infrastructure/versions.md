@@ -4,7 +4,7 @@ Status legend: **TESTED** (executed in this project) · **PROPOSED** (documented
 
 | Component | Image / pin | Status | Notes / sources |
 | --- | --- | --- | --- |
-| PostgreSQL | `postgres:16-alpine` | TESTED (Salma streaming stack) | AMD64+ARM64 manifests present |
+| PostgreSQL | `postgres:16-alpine` · serveur observé **16.16** | TESTED (Salma + Amal Compose) | Ports hôte 5433/5434 sur 127.0.0.1 |
 | Apache Kafka | `apache/kafka:3.9.1` | TESTED (Salma) | KRaft combined node |
 | Kafka Connect | `smartcommerce-salma-connect:7.8.0` (base `confluentinc/cp-kafka-connect:7.8.0`) | TESTED (Salma arm64; amd64 in manifest) | JDBC `10.7.4`; driver `42.7.4` copied into image. Image may also contain older `postgresql-42.4.3.jar` from the base — do not alter Salma Dockerfile here |
 | Airflow (WSL hybrid) | `apache-airflow==3.4.1` in `~/.venvs/smartcommerce-airflow` | COLLECTIVE PIN D-012 / RUNTIME VALIDATED (Amal 3.20) | Python 3.11.18. Providers postgres 7.1.2, standard 1.22.1, fab 3.12.0. Constraints `constraints-3.4.1/constraints-3.11.txt`. Local `apache/airflow:2.7.1` remains inventory only |
@@ -13,7 +13,7 @@ Status legend: **TESTED** (executed in this project) · **PROPOSED** (documented
 | MLflow server | `smartcommerce-mlflow:3.18.1` (base `ghcr.io/mlflow/mlflow:v3.18.1`) | COLLECTIVE PIN 2026-12-09 / RUNTIME VALIDATED (Amal) | Replaces 2.16.2 (multiple advisories). Driver `psycopg[binary]==3.2.3` baked via `Dockerfile.mlflow` (SQLAlchemy 2.1 `postgresql://` → psycopg v3). Artifact proxy `--serve-artifacts` → volume `/mlflow/artifacts`. Not CVE-free by assertion — ongoing review required. Docs: [MLflow Docker](https://mlflow.org/docs/latest/docker/), [network security](https://mlflow.org/docs/latest/self-hosting/security/network/) |
 | MLflow client | `mlflow-skinny==3.18.1` | COLLECTIVE PIN 2026-12-09 / RUNTIME VALIDATED (Amal) | Publish venv `/home/amald/.venvs/smartcommerce-mlops-publish` only; do not co-install full `mlflow` |
 | Superset | `smartcommerce-superset:4.1.2` (base `apache/superset:4.1.2`) | COLLECTIVE PIN 2026-12-09 / RUNTIME VALIDATED (Amal) | Academic local demo (D-010). Driver `psycopg2-binary==2.9.9`. Residual CVEs may remain vs 5.x/6.x — not CVE-free |
-| Grafana | `grafana/grafana:12.4.17` | COLLECTIVE PIN 2026-12-09 / RUNTIME PENDING | Maintained 12.4 security line (D-011); replaces 11.2.0. Sources: [GitHub v12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17), endoflife.date. Not CVE-free by assertion |
+| Grafana | `grafana/grafana:12.4.17` | COLLECTIVE PIN 2026-12-09 / RUNTIME VALIDATED (Amal) | Maintained 12.4 security line (D-011); replaces 11.2.0. Sources: [GitHub v12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17), endoflife.date. Not CVE-free by assertion |
 | psycopg (client) | `psycopg[binary]==3.2.3` | TESTED (Amal publish venv + MLflow image) | BI publishers + MLflow server driver; same pin in `requirements-runtime.txt` / `Dockerfile.mlflow` |
 | PySpark / Delta / GX | `4.1.0` / `4.4.1` / `1.25.0` | TESTED | From `data_engineering/requirements-spark.txt` |
 
